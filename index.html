@@ -895,8 +895,8 @@
   <!-- App Header & Tools -->
   <div class="app-header">
     <div class="brand-container">
-      <img src="logo (1).png" alt="LM HR Logo" class="brand-logo" onerror="this.style.display='none'">
-      <div class="brand-title"><img class="lc-header-logo" src="logo (1).png" alt="Lacto Misr"> LM HR</div>
+      <img src="logo.png" alt="LM HR Logo" class="brand-logo" onerror="this.style.display='none'">
+      <div class="brand-title"> LM HR</div>
     </div>
 
     <div class="header-tools">
@@ -1136,8 +1136,8 @@
 </style>
       <div class="r2-stack" id="r2-card-capture">
         <section id="myCardToDownload" class="r2-face r2-front" aria-label="Card front">
-          <div class="r2-head"><span>LACTO MISR S.A.E</span><img class="r2-logo" src="logo (1).png" alt="Lacto Misr" onerror="this.style.display='none'"></div>
-          <div class="r2-profile"><img id="r2EmployeePhoto" class="r2-avatar" src="logo (1).png" alt="Employee portrait"><div class="r2-profile-info"><h3 id="userName">—</h3><p id="userJob">—</p></div></div>
+          <div class="r2-head"><span>LACTO MISR S.A.E</span><img class="r2-logo" src="logo.png" alt="Lacto Misr" onerror="this.style.display='none'"></div>
+          <div class="r2-profile"><img id="r2EmployeePhoto" class="r2-avatar" src="logo.png" alt="Employee portrait"><div class="r2-profile-info"><h3 id="userName">—</h3><p id="userJob">—</p></div></div>
           <div class="r2-front-bottom"><div class="r2-contacts"><div>☎ <a id="r2PhoneLink" href="#"><span id="cardPhone">—</span></a></div><div>✉ <a id="r2EmailLink" href="#"><span id="cardEmail">—</span></a></div></div><div id="r2-qr-panel"><div id="qrcode" aria-label="Contact QR"></div></div></div>
         </section>
         <section id="lmCardBack" class="r2-face" aria-label="Card back"><img class="r2-factory" src="factory_reference.jpg" alt="Lacto Misr factory"><div class="r2-back-info"><strong>LACTO MISR S.A.E</strong><div>🌐 <a href="https://www.lactomisr.com" target="_blank" rel="noopener">www.lactomisr.com</a></div><div>📍 Industrial Zone H6 No. 131, 10th of Ramadan, Egypt</div><div>☎ Tel: (+2055) 44 11 776 - 777</div><div>📠 Fax: (+2055) 44 11 774</div></div></section>
@@ -3813,7 +3813,7 @@ async function login() {
         const user=portalEmployeeAdapter(snap.val(),code);
         currentUserData=user;
         lmRefreshEmployeeLanguage();
-        const photo=user.photo||'logo (1).png';
+        const photo=user.photo||'logo.png';
         const avatar=document.getElementById('dash-avatar');if(avatar)avatar.src=photo;
         const cardPhone=document.getElementById('cardPhone'),cardEmail=document.getElementById('cardEmail');
         if(cardPhone)cardPhone.textContent=user.phone||user.mobile||'—';
@@ -3993,7 +3993,7 @@ async function login() {
 <script>
 function r2UpdateCard(user,photo){
   const img=document.getElementById('r2EmployeePhoto');
-  if(img){img.onerror=()=>{img.onerror=null;img.src='logo (1).png'};img.src=photo||'logo (1).png'}
+  if(img){img.onerror=()=>{img.onerror=null;img.src='logo.png'};img.src=photo||'logo.png'}
   const phone=String(user.phone||user.mobile||'').trim(),email=String(user.email||user.workEmail||'').trim();
   const p=document.getElementById('r2PhoneLink'),e=document.getElementById('r2EmailLink');
   if(p)p.href=phone?'tel:'+phone.replace(/[^\d+]/g,''):'#';
@@ -4188,7 +4188,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 #chatbot-window:has(.lc-shell){width:min(850px,calc(100vw - 24px));max-height:85vh;overflow:auto}
 @media(max-width:600px){.lc-layout{grid-template-columns:1fr;min-height:0}.lc-inbox,.lc-results{max-height:110px}.lc-messages{max-height:32vh}.lc-header{padding:8px}}
 </style>
-<style>.brand-logo,.r2-head .r2-logo{animation:lcLogoSpin 12s linear infinite;transform-style:preserve-3d}@keyframes lcLogoSpin{from{transform:perspective(400px) rotateY(0deg)}to{transform:perspective(400px) rotateY(360deg)}}@media(prefers-reduced-motion:reduce){.brand-logo,.r2-head .r2-logo{animation:none!important}}</style>
+<style>.brand-logo{animation:lcLogoSpin 12s linear infinite;transform-style:preserve-3d}@keyframes lcLogoSpin{from{transform:perspective(400px) rotateY(0deg)}to{transform:perspective(400px) rotateY(360deg)}}@media(prefers-reduced-motion:reduce){.brand-logo,.r2-head .r2-logo{animation:none!important}}</style>
 <script src="./lacto-connect-notifications.js"></script>
 <script>
 (function(){const start=()=>{if(!window.firebase)return;let stop=null,timer;firebase.auth().onAuthStateChanged(user=>{if(stop){stop();stop=null;}clearTimeout(timer);document.getElementById('lc-notice')?.remove();if(!user)return;stop=window.startLactoNotifications(firebase.database(),firebase.auth(),()=>{let n=document.getElementById('lc-notice');if(!n){n=document.createElement('div');n.id='lc-notice';n.setAttribute('role','status');n.style.cssText='position:fixed;bottom:85px;inset-inline-end:20px;z-index:9999;background:#126b80;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 4px 20px #0003';document.body.append(n);}n.textContent='Lacto Connect — رسالة جديدة / New message';clearTimeout(timer);timer=setTimeout(()=>n.remove(),5000);});});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
