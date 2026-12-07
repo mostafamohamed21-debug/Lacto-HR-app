@@ -896,7 +896,7 @@
   <div class="app-header">
     <div class="brand-container">
       <img src="logo (1).png" alt="LM HR Logo" class="brand-logo" onerror="this.style.display='none'">
-      <div class="brand-title">LM HR</div>
+      <div class="brand-title"><img class="lc-header-logo" src="logo (1).png" alt="Lacto Misr"> LM HR</div>
     </div>
 
     <div class="header-tools">
@@ -4193,5 +4193,16 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 <script>
 (function(){const start=()=>{if(!window.firebase)return;let stop=null,timer;firebase.auth().onAuthStateChanged(user=>{if(stop){stop();stop=null;}clearTimeout(timer);document.getElementById('lc-notice')?.remove();if(!user)return;stop=window.startLactoNotifications(firebase.database(),firebase.auth(),()=>{let n=document.getElementById('lc-notice');if(!n){n=document.createElement('div');n.id='lc-notice';n.setAttribute('role','status');n.style.cssText='position:fixed;bottom:85px;inset-inline-end:20px;z-index:9999;background:#126b80;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 4px 20px #0003';document.body.append(n);}n.textContent='Lacto Connect — رسالة جديدة / New message';clearTimeout(timer);timer=setTimeout(()=>n.remove(),5000);});});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
 </script>
+<style>
+.lc-header-logo{display:inline-block!important;width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-inline-end:8px;animation:lcLogoSpin 12s linear infinite}
+#chatbot-window.show:has(.lc-shell){position:fixed!important;inset: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;width:auto!important;height:auto!important;max-height:none!important;max-width:none!important;z-index:10000!important;overflow:hidden!important;padding:10px!important;display:flex!important;flex-direction:column!important;background:var(--card-bg,#111827)}
+#chatbot-window:has(.lc-shell)>button{flex:none!important;align-self:flex-end!important;width:36px!important;height:36px!important;padding:0!important;min-height:0!important}
+#chatbot-window .lc-shell{flex:1;min-height:0;overflow:auto;position:relative}
+#chatbot-window .lc-layout{min-height:0;flex:1}
+#chatbot-window .lc-shell p{position:static!important;inset:auto!important;transform:none!important;overflow-wrap:anywhere;white-space:normal;font-size:12px;margin:4px 0}
+#chatbot-window .lc-composer textarea{width:100%;min-width:0}
+@media(max-width:600px){#chatbot-window .lc-layout{display:flex;flex-direction:column}#chatbot-window .lc-sidebar{flex:none}#chatbot-window .lc-thread{flex:1;min-height:200px}#chatbot-window .lc-messages{max-height:none;min-height:90px}#chatbot-window .lc-header h2{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.lc-header-logo{animation:none}}
+</style>
 </body>
 </html>
