@@ -4163,5 +4163,23 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 
 })();
 </script>
+<script src="./lacto-connect.js"></script>
+<script src="./lacto-connect-directory.js"></script>
+<script src="./lacto-connect-ui.js"></script>
+<script>
+(function(){
+ const start=()=>{const host=document.getElementById('chatbot-window');if(!host||!window.firebase)return;
+ let cleanup=null, panel=null;
+ const reconcile=()=>{const visible=host.classList.contains('show');const auth=firebase.auth();
+ if(!visible||!auth.currentUser){if(cleanup){cleanup();cleanup=null;}return;}
+ if(!panel||!host.contains(panel)){if(cleanup)cleanup();panel=document.createElement('div');panel.className='lacto-connect-panel';host.replaceChildren();const close=document.createElement('button');close.textContent='×';close.onclick=()=>host.classList.remove('show');host.append(close,panel);cleanup=null;}
+ if(!cleanup)cleanup=window.mountLactoConnect(panel,firebase.database(),auth);
+ };
+ new MutationObserver(reconcile).observe(host,{attributes:true,attributeFilter:['class'],childList:true});
+ firebase.auth().onAuthStateChanged(reconcile);reconcile();
+ };if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+<style>.lacto-connect-panel{padding:12px;min-width:0;overflow:auto;color:inherit}.lacto-connect-panel input,.lacto-connect-panel textarea{width:100%;box-sizing:border-box;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:8px}.lacto-connect-panel button{margin:4px;padding:7px 12px;border-radius:8px;cursor:pointer}.lacto-connect-panel h2{font-size:1rem}</style>
 </body>
 </html>
