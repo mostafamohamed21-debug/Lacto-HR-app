@@ -4175,7 +4175,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
  let cleanup=null, panel=null;
  const reconcile=()=>{const visible=host.classList.contains('show');const auth=firebase.auth();
  if(!visible||!auth.currentUser){if(cleanup){cleanup();cleanup=null;}return;}
- if(!panel||!host.contains(panel)){if(cleanup)cleanup();panel=document.createElement('div');panel.className='lacto-connect-panel';host.replaceChildren();const close=document.createElement('button');close.textContent='×';close.onclick=()=>host.classList.remove('show');host.append(close,panel);cleanup=null;}
+ if(!panel||!host.contains(panel)){if(cleanup)cleanup();panel=document.createElement('div');panel.className='lacto-connect-panel';host.replaceChildren();const close=document.createElement('button');close.textContent='×';close.className='lc-close';close.setAttribute('aria-label','إغلاق المحادثات');close.onclick=()=>host.classList.remove('show');host.append(close,panel);cleanup=null;}
  if(!cleanup)cleanup=window.mountLactoConnect(panel,firebase.database(),auth);
  };
  new MutationObserver(reconcile).observe(host,{attributes:true,attributeFilter:['class'],childList:true});
@@ -4198,5 +4198,30 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 </script>
 
 
+<style>
+#chatbot-window.show{height:min(720px,85dvh);max-height:85dvh;overflow:hidden}
+#chatbot-window .lc-close{position:absolute;top:8px;left:8px;z-index:2;width:36px!important;height:36px!important;padding:0!important;margin:0!important;border:0;border-radius:50%;box-shadow:none!important;background:#64748b33;color:inherit;font-size:24px}
+#chatbot-window .lacto-connect-panel{flex:1;min-height:0;overflow:hidden;padding:8px}
+#chatbot-window .lc-header{padding:8px 48px 8px 12px;flex:none}
+#chatbot-window .lc-layout{flex:1;min-height:0;overflow:hidden}
+#chatbot-window .lc-sidebar,#chatbot-window .lc-thread{min-height:0;overflow:hidden}
+#chatbot-window .lc-messages{min-height:0;max-height:none;flex:1;overflow:auto}
+#chatbot-window .lc-inbox{flex:1;max-height:none;min-height:0}
+#chatbot-window .lc-inbox button,#chatbot-window .lc-results button{width:100%;margin:0;padding:10px;font-size:14px;box-shadow:none;white-space:normal;flex-shrink:0}
+#chatbot-window .lc-composer textarea{flex:1;min-width:0;height:48px;resize:none;margin:0;font-size:16px}
+#chatbot-window .lc-composer button{width:auto!important;flex:none;margin:0;padding:10px;box-shadow:none;font-size:14px}
+#chatbot-window .lc-bubble{font-size:15px;flex:none}
+#chatbot-window .lc-status{font-size:12px;margin:0;overflow-wrap:anywhere;flex:none}
+#chatbot-window .lc-back{display:none}
+@media(max-width:600px){
+#chatbot-window.show{inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#chatbot-window .lc-layout{display:flex;flex-direction:column}
+#chatbot-window .lc-sidebar,#chatbot-window .lc-thread{flex:1}
+#chatbot-window .lc-thread{display:none}
+#chatbot-window .lc-thread-open .lc-sidebar{display:none}
+#chatbot-window .lc-thread-open .lc-thread{display:flex}
+#chatbot-window .lc-back{display:block;width:auto!important;align-self:flex-start;margin:0;padding:6px 10px;box-shadow:none;font-size:13px}
+}
+</style>
 </body>
 </html>
