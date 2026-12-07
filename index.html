@@ -2501,12 +2501,12 @@
   </div>
 
   <!-- Chatbot Floating Widget -->
-  <div id="chatbot-fab" onclick="toggleChatbot()" title="مساعد الرواتب / Chatbot">
+  <div id="chatbot-fab" onclick="toggleChatbot()" title="مجتمع لاكتو / Lacto Connect">
     <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
   </div>
   <div id="chatbot-window">
     <div class="chatbot-header">
-      <div class="chatbot-title">🤖 <span data-ar="مساعد LM HR الذكي" data-en="LM HR Smart Assistant">مساعد LM HR الذكي</span></div>
+      <div class="chatbot-title">🤖 <span data-ar="مجتمع لاكتو" data-en="Lacto Connect">مجتمع لاكتو</span></div>
       <button class="chatbot-close" onclick="toggleChatbot()">✕</button>
     </div>
     <div class="chatbot-messages" id="chatbotMessages">
@@ -4163,5 +4163,36 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 
 })();
 </script>
+<script src="./lacto-connect.js"></script>
+<script src="./lacto-connect-directory.js"></script>
+<script src="./lacto-connect-ui.js"></script>
+<script>
+(function(){
+ const start=()=>{const host=document.getElementById('chatbot-window');if(!host||!window.firebase)return;
+ let cleanup=null, panel=null;
+ const reconcile=()=>{const visible=host.classList.contains('show');const auth=firebase.auth();
+ if(!visible||!auth.currentUser){if(cleanup){cleanup();cleanup=null;}return;}
+ if(!panel||!host.contains(panel)){if(cleanup)cleanup();panel=document.createElement('div');panel.className='lacto-connect-panel';host.replaceChildren();const close=document.createElement('button');close.textContent='×';close.onclick=()=>host.classList.remove('show');host.append(close,panel);cleanup=null;}
+ if(!cleanup)cleanup=window.mountLactoConnect(panel,firebase.database(),auth);
+ };
+ new MutationObserver(reconcile).observe(host,{attributes:true,attributeFilter:['class'],childList:true});
+ firebase.auth().onAuthStateChanged(reconcile);reconcile();
+ };if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+<style>.lacto-connect-panel{padding:12px;min-width:0;overflow:auto;color:inherit}.lacto-connect-panel input,.lacto-connect-panel textarea{width:100%;box-sizing:border-box;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:8px}.lacto-connect-panel button{margin:4px;padding:7px 12px;border-radius:8px;cursor:pointer}.lacto-connect-panel h2{font-size:1rem}</style>
+<style>
+.lc-shell{--lc-accent:#168ca5;--lc-line:var(--border-color,#64748b55);--lc-surface:var(--card-bg,transparent);display:flex;flex-direction:column;gap:12px;min-height:0}
+.lc-header{padding:14px 18px;border-bottom:1px solid var(--lc-line)}.lc-header h2{margin:0;font-size:1.15rem;letter-spacing:.04em}.lc-header small{opacity:.7}
+.lc-layout{display:grid;grid-template-columns:minmax(180px,30%) minmax(0,1fr);direction:rtl;gap:12px;min-height:360px}.lc-sidebar,.lc-thread{border:1px solid var(--lc-line);border-radius:14px;background:var(--lc-surface);padding:12px;min-width:0;display:flex;flex-direction:column;gap:8px}.lc-sidebar h3,.lc-thread h3{font-size:.9rem;margin:0 0 6px}.lc-inbox,.lc-results{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto}.lc-inbox button,.lc-results button{text-align:start;background:transparent;color:inherit;border:1px solid var(--lc-line)}.lc-messages{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:180px;max-height:45vh;flex:1;white-space:pre-wrap}.lc-bubble{align-self:flex-start;max-width:85%;overflow-wrap:anywhere;padding:10px 13px;border-radius:14px;background:#64748b25}.lc-bubble.lc-mine{align-self:flex-end;background:#168ca5;color:white}.lc-bubble small{display:block;opacity:.75;font-size:.68rem;margin-top:5px}.lc-composer{display:flex;align-items:center;gap:8px}.lc-composer textarea{min-height:44px;resize:vertical}.lc-composer button{background:var(--lc-accent);color:white;border:0;white-space:nowrap}.lc-composer button:disabled{opacity:.45}.lc-shell button:focus-visible{outline:2px solid var(--lc-accent)}
+#chatbot-window:has(.lc-shell){width:min(850px,calc(100vw - 24px));max-height:85vh;overflow:auto}
+@media(max-width:600px){.lc-layout{grid-template-columns:1fr;min-height:0}.lc-inbox,.lc-results{max-height:110px}.lc-messages{max-height:32vh}.lc-header{padding:8px}}
+</style>
+<style>.brand-logo,.r2-head .r2-logo{animation:lcLogoSpin 12s linear infinite;transform-style:preserve-3d}@keyframes lcLogoSpin{from{transform:perspective(400px) rotateY(0deg)}to{transform:perspective(400px) rotateY(360deg)}}@media(prefers-reduced-motion:reduce){.brand-logo,.r2-head .r2-logo{animation:none!important}}</style>
+<script src="./lacto-connect-notifications.js"></script>
+<script>
+(function(){const start=()=>{if(!window.firebase)return;let stop=null,timer;firebase.auth().onAuthStateChanged(user=>{if(stop){stop();stop=null;}clearTimeout(timer);document.getElementById('lc-notice')?.remove();if(!user)return;stop=window.startLactoNotifications(firebase.database(),firebase.auth(),()=>{let n=document.getElementById('lc-notice');if(!n){n=document.createElement('div');n.id='lc-notice';n.setAttribute('role','status');n.style.cssText='position:fixed;bottom:85px;inset-inline-end:20px;z-index:9999;background:#126b80;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 4px 20px #0003';document.body.append(n);}n.textContent='Lacto Connect — رسالة جديدة / New message';clearTimeout(timer);timer=setTimeout(()=>n.remove(),5000);});});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
+</script>
+
 </body>
 </html>
