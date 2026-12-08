@@ -4172,7 +4172,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 </script>
 <script src="./lacto-connect.js"></script>
 <script src="./lacto-connect-directory.js?v=20261208-direct2"></script>
-<script src="./lacto-connect-ui.js?v=20261208-typing3"></script>
+<script src="./lacto-connect-ui.js?v=20261208-v2a"></script>
 <script>
 (function(){
  const start=()=>{const host=document.getElementById('chatbot-window');if(!host||!window.firebase)return;
@@ -4245,5 +4245,5 @@ html:has(#notificationPopup.show),body:has(#notificationPopup.show){overscroll-b
 (function(){const popup=document.getElementById('notificationPopup');if(!popup)return;popup.addEventListener('click',e=>e.stopPropagation());
 const fit=()=>{if(!popup.classList.contains('show'))return;popup.style.translate='none';const r=popup.getBoundingClientRect(),v=window.visualViewport,left=(v?.offsetLeft||0)+12,right=(v?.offsetLeft||0)+(v?.width||document.documentElement.clientWidth)-12;const dx=r.left<left?left-r.left:r.right>right?right-r.right:0;popup.style.translate=dx+'px 0';};
 new MutationObserver(fit).observe(popup,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);popup.addEventListener('animationend',fit);})();
-</script><style>#notificationPopup .ess-notification-item.ess-unread{background:rgba(56,189,248,.12);border-inline-start:3px solid #38bdf8}#notificationPopup .ess-notification-item:not(.ess-unread) strong{font-weight:500}#notificationPopup .ess-read-state{font-size:.7rem;color:var(--muted)}#notificationPopup .ess-unread .ess-read-state{color:var(--accent);font-weight:800}</style></body>
+</script><style>#notificationPopup .ess-notification-item.ess-unread{background:rgba(56,189,248,.12);border-inline-start:3px solid #38bdf8}#notificationPopup .ess-notification-item:not(.ess-unread) strong{font-weight:500}#notificationPopup .ess-read-state{font-size:.7rem;color:var(--muted)}#notificationPopup .ess-unread .ess-read-state{color:var(--accent);font-weight:800}</style><style>.lc-shell .lc-message-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.lc-shell .lc-message-actions button{width:auto!important;min-width:0;padding:3px 7px!important;margin:0!important;font-size:11px;line-height:1.5;border-radius:7px;background:transparent;color:inherit;border:1px solid #64748b66;box-shadow:none!important}</style></body>
 </html>
