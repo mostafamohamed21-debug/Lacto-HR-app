@@ -4175,7 +4175,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
  let cleanup=null, panel=null;
  const reconcile=()=>{const visible=host.classList.contains('show');const auth=firebase.auth();
  if(!visible||!auth.currentUser||!document.getElementById('view-login')?.classList.contains('hidden')){if(cleanup){cleanup();cleanup=null;}return;}
- if(!panel||!host.contains(panel)){if(cleanup)cleanup();panel=document.createElement('div');panel.className='lacto-connect-panel';host.replaceChildren();const close=document.createElement('button');close.textContent='×';close.className='lc-close';close.setAttribute('aria-label','إغلاق المحادثات');close.onclick=()=>host.classList.remove('show');host.append(close,panel);cleanup=null;}
+ if(!panel||!host.contains(panel)){if(cleanup)cleanup();panel=document.createElement('div');panel.className='lacto-connect-panel';host.replaceChildren();const close=document.createElement('button');close.textContent='×';close.className='lc-close';close.setAttribute('aria-label','إغلاق المحادثات');close.onclick=()=>host.classList.remove('show');const bar=document.createElement('div');bar.className='lc-window-bar';bar.append(close);host.append(bar,panel);cleanup=null;}
  if(!cleanup)cleanup=window.mountLactoConnect(panel,firebase.database(),auth);
  };
  new MutationObserver(reconcile).observe(host,{attributes:true,attributeFilter:['class'],childList:true});
@@ -4230,5 +4230,5 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 .lc-shell .lc-emoji-picker button,.lc-shell .lc-emoji-toggle{width:auto!important;min-width:0;padding:5px!important;margin:0!important;box-shadow:none!important;font-size:20px;line-height:1.4}
 .lc-shell .lc-composer{align-items:center}
 #chatbot-window .lc-header{padding:12px 48px!important;text-align:center}#chatbot-window .lc-header h2{font-size:clamp(12px,3.5vw,18px);overflow-wrap:anywhere}#chatbot-window .lc-close{top:8px!important;left:8px!important}#chatbot-window .lc-back{flex:none}#chatbot-fab{display:none}body:has(#view-login:not(.hidden)) #chatbot-fab{display:none!important}
-</style></body>
+</style><style>#chatbot-window:has(.lc-window-bar){display:none}#chatbot-window.show:has(.lc-window-bar){display:flex;flex-direction:column;overflow:hidden!important}#chatbot-window .lc-window-bar{display:flex;justify-content:flex-start;align-items:center;flex:0 0 44px;padding:4px 10px;z-index:20;box-sizing:border-box}#chatbot-window .lc-window-bar .lc-close{position:static!important;display:flex!important;align-items:center;justify-content:center;flex:none;transform:none!important;visibility:visible!important;opacity:1!important}#chatbot-window .lacto-connect-panel{flex:1;min-height:0}#chatbot-window .lc-header{padding:8px 12px!important}</style></body>
 </html>
