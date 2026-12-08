@@ -906,7 +906,7 @@
       <!-- Notification -->
       <div class="notification-wrapper">
         <div class="notification-btn" onclick="toggleNotificationPopup(event)" title="الإشعارات">
-          <div class="notification-badge"></div>
+          <div class="notification-badge" hidden></div>
           <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4v6z"/></svg>
         </div>
         <div class="notification-popup" id="notificationPopup">
@@ -2504,7 +2504,7 @@
   </div>
 
   <!-- Chatbot Floating Widget -->
-  <div id="chatbot-fab" onclick="toggleChatbot()" title="مجتمع لاكتو / Lacto Community">
+  <div id="chatbot-fab" onclick="toggleChatbot()" title="مجتمع لاكتو / Lacto Community"><span id="lc-unread-badge" hidden></span>
     <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
   </div>
   <div id="chatbot-window">
@@ -4037,15 +4037,17 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 </style>
 <script>
 (function(){
- let listener=null,ref=null,items=new Map(),active=null;
+ let listener=null,ref=null,items=new Map(),active=null,seen=new Set(),seenKey='';
+ const refreshBadge=()=>{const n=[...items].filter(([id,v])=>!seen.has(id)&&!v.acknowledgement).length;const b=document.querySelector('.notification-badge');if(b){b.hidden=!n;b.textContent=n>99?'99+':String(n);}};
  const t=(ar,en)=>document.documentElement.lang==='en'?en:ar;
  const escTime=v=>{if(typeof v!=='number')return '';try{return new Date(v).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-EG')}catch(e){return ''}};
  function bind(){
   if(ref&&listener){ref.off('value',listener);ref=null;listener=null;}
-  if(typeof auth==='undefined'||!auth.currentUser||typeof currentEmpCode==='undefined'||!currentEmpCode)return;
-  ref=db.ref('notifications/'+currentEmpCode).limitToLast(50);
+  items.clear();refreshBadge();if(typeof auth==='undefined'||!auth.currentUser||typeof currentEmpCode==='undefined'||!currentEmpCode)return;
+  seenKey='lm-notifications-read:'+auth.currentUser.uid+':'+currentEmpCode;try{seen=new Set(JSON.parse(localStorage.getItem(seenKey)||'[]'));}catch(e){seen=new Set();}
+  ref=db.ref('notifications/'+currentEmpCode);
   listener=snap=>{
-   items=new Map();const rows=[];snap.forEach(child=>{const n=child.val();if(n&&typeof n==='object'){items.set(child.key,n);rows.push([child.key,n]);}});rows.reverse();
+   items=new Map();const rows=[];snap.forEach(child=>{const n=child.val();if(n&&typeof n==='object'){items.set(child.key,n);rows.push([child.key,n]);}});rows.reverse();refreshBadge();
    const box=document.querySelector('.notification-popup-desc');if(!box)return;
    box.replaceChildren();
    if(!rows.length){box.textContent=t('لا توجد إشعارات جديدة','No new notifications');return;}
@@ -4059,7 +4061,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   };ref.on('value',listener,e=>console.warn('Notifications:',e));
  }
  window.essOpenNotification=function(id){
-  const n=items.get(id);if(!n)return;active=id;
+  const n=items.get(id);if(!n)return;active=id;seen.add(id);try{localStorage.setItem(seenKey,JSON.stringify([...seen]));}catch(e){}refreshBadge();
   document.getElementById('essReaderTitle').textContent=n.title||t('إشعار','Notification');
   document.getElementById('essReaderBody').textContent=n.body||n.message||'';
   document.getElementById('essReaderMeta').textContent=escTime(n.sentAt||n.createdAt||n.timestamp);
@@ -4192,9 +4194,9 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 @media(max-width:600px){.lc-layout{grid-template-columns:1fr;min-height:0}.lc-inbox,.lc-results{max-height:110px}.lc-messages{max-height:32vh}.lc-header{padding:8px}}
 </style>
 
-<script src="./lacto-connect-notifications.js"></script>
+<script src="./lacto-connect-notifications.js?v=20261208-unread"></script>
 <script>
-(function(){const start=()=>{if(!window.firebase)return;let stop=null,timer;firebase.auth().onAuthStateChanged(user=>{if(stop){stop();stop=null;}clearTimeout(timer);document.getElementById('lc-notice')?.remove();if(!user)return;stop=window.startLactoNotifications(firebase.database(),firebase.auth(),()=>{let n=document.getElementById('lc-notice');if(!n){n=document.createElement('div');n.id='lc-notice';n.setAttribute('role','status');n.style.cssText='position:fixed;bottom:85px;inset-inline-end:20px;z-index:9999;background:#126b80;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 4px 20px #0003';document.body.append(n);}n.textContent='Lacto Connect — رسالة جديدة / New message';clearTimeout(timer);timer=setTimeout(()=>n.remove(),5000);});});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
+(function(){const start=()=>{if(!window.firebase)return;let stop=null,timer;firebase.auth().onAuthStateChanged(user=>{if(stop){stop();stop=null;}clearTimeout(timer);document.getElementById('lc-notice')?.remove();if(!user)return;stop=window.startLactoNotifications(firebase.database(),firebase.auth(),()=>{let n=document.getElementById('lc-notice');if(!n){n=document.createElement('div');n.id='lc-notice';n.setAttribute('role','status');n.style.cssText='position:fixed;bottom:85px;inset-inline-end:20px;z-index:9999;background:#126b80;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 4px 20px #0003';document.body.append(n);}n.textContent='Lacto Community — رسالة جديدة / New message';clearTimeout(timer);timer=setTimeout(()=>n.remove(),5000);},count=>{const b=document.getElementById('lc-unread-badge');if(b){b.hidden=!count;b.textContent=count>99?'99+':String(count);}});});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
 </script>
 
 
@@ -4230,5 +4232,5 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 .lc-shell .lc-emoji-picker button,.lc-shell .lc-emoji-toggle{width:auto!important;min-width:0;padding:5px!important;margin:0!important;box-shadow:none!important;font-size:20px;line-height:1.4}
 .lc-shell .lc-composer{align-items:center}
 #chatbot-window .lc-header{padding:12px 48px!important;text-align:center}#chatbot-window .lc-header h2{font-size:clamp(12px,3.5vw,18px);overflow-wrap:anywhere}#chatbot-window .lc-close{top:8px!important;left:8px!important}#chatbot-window .lc-back{flex:none}#chatbot-fab{display:none}body:has(#view-login:not(.hidden)) #chatbot-fab{display:none!important}
-</style><style>#chatbot-window:has(.lc-window-bar){display:none}#chatbot-window.show:has(.lc-window-bar){display:flex;flex-direction:column;overflow:hidden!important}#chatbot-window .lc-window-bar{display:flex;justify-content:flex-start;align-items:center;flex:0 0 44px;padding:4px 10px;z-index:20;box-sizing:border-box}#chatbot-window .lc-window-bar .lc-close{position:static!important;display:flex!important;align-items:center;justify-content:center;flex:none;transform:none!important;visibility:visible!important;opacity:1!important}#chatbot-window .lacto-connect-panel{flex:1;min-height:0}#chatbot-window .lc-header{padding:8px 12px!important}</style></body>
+</style><style>#chatbot-window:has(.lc-window-bar){display:none}#chatbot-window.show:has(.lc-window-bar){display:flex;flex-direction:column;overflow:hidden!important}#chatbot-window .lc-window-bar{display:flex;justify-content:flex-start;align-items:center;flex:0 0 44px;padding:4px 10px;z-index:20;box-sizing:border-box}#chatbot-window .lc-window-bar .lc-close{position:static!important;display:flex!important;align-items:center;justify-content:center;flex:none;transform:none!important;visibility:visible!important;opacity:1!important}#chatbot-window .lacto-connect-panel{flex:1;min-height:0}#chatbot-window .lc-header{padding:8px 12px!important}</style><style>.notification-badge,#lc-unread-badge{position:absolute;top:-5px;right:-5px;min-width:20px;width:auto;height:20px;padding:0 4px;display:flex;align-items:center;justify-content:center;background:#ef4444;color:white;border:1px solid white;border-radius:999px;font-size:11px;font-weight:800;line-height:1;z-index:2;pointer-events:none}.notification-badge[hidden],#lc-unread-badge[hidden]{display:none!important}</style></body>
 </html>
