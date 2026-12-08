@@ -888,7 +888,7 @@
   <!-- Full-screen employee notification reader -->
   <section id="essNotificationReader" class="hidden" role="dialog" aria-modal="true" aria-labelledby="essReaderTitle">
     <div class="ess-reader-shell">
-      <button type="button" class="ess-reader-back" onclick="essCloseNotification(true,event)" id="essReaderBack">← رجوع للإشعارات</button>
+      <button type="button" class="ess-reader-back"  id="essReaderBack">← رجوع للإشعارات</button>
       <div class="ess-reader-meta" id="essReaderMeta"></div>
       <h1 id="essReaderTitle"></h1>
       <article id="essReaderBody"></article>
@@ -4038,7 +4038,8 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 <script>
 (function(){
  let listener=null,ref=null,items=new Map(),active=null,seen=new Set(),seenKey='',listScroll=0;
- const refreshBadge=()=>{const n=[...items].filter(([id,v])=>!seen.has(id)&&!v.acknowledgement).length;const b=document.querySelector('.notification-badge');if(b){b.hidden=!n;b.style.display=n?'flex':'none';b.textContent=n?(n>99?'99+':String(n)):'';}};
+ const isRead=(id,v)=>seen.has(id)||!!v.acknowledgement;
+ const refreshBadge=()=>{const n=[...items].filter(([id,v])=>!isRead(id,v)).length;const badge=document.querySelector('.notification-badge');if(badge){badge.hidden=!n;badge.style.display=n?'flex':'none';badge.textContent=n?(n>99?'99+':String(n)):'';}for(const row of document.querySelectorAll('.ess-notification-item[data-notification-id]')){const id=row.dataset.notificationId;const read=isRead(id,items.get(id)||{});row.classList.toggle('ess-unread',!read);const label=row.querySelector('.ess-read-state');if(label)label.textContent=read?t('✓ مقروء','✓ Read'):t('● جديد','● New');}};
  const t=(ar,en)=>document.documentElement.lang==='en'?en:ar;
  const escTime=v=>{if(typeof v!=='number')return '';try{return new Date(v).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-EG')}catch(e){return ''}};
  function bind(){
@@ -4047,17 +4048,17 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   seenKey='lm-notifications-read:'+auth.currentUser.uid+':'+currentEmpCode;try{seen=new Set(JSON.parse(localStorage.getItem(seenKey)||'[]'));}catch(e){seen=new Set();}
   ref=db.ref('notifications/'+currentEmpCode);
   listener=snap=>{
-   items=new Map();const rows=[];snap.forEach(child=>{const n=child.val();if(n&&typeof n==='object'){items.set(child.key,n);rows.push([child.key,n]);}});rows.reverse();refreshBadge();
+   items=new Map();const rows=[];snap.forEach(child=>{const n=child.val();if(n&&typeof n==='object'&&!Array.isArray(n)&&[n.title,n.body,n.message].some(v=>typeof v==='string'&&v.trim())){items.set(child.key,n);rows.push([child.key,n]);}});rows.reverse();refreshBadge();
    const box=document.querySelector('.notification-popup-desc');if(!box)return;
    const scroll=box.scrollTop;box.replaceChildren();
    if(!rows.length){box.textContent=t('لا توجد إشعارات جديدة','No new notifications');return;}
    rows.forEach(([id,n])=>{
-    const el=document.createElement('button');el.type='button';el.className='ess-notification-item';
+    const el=document.createElement('button');el.type='button';el.className='ess-notification-item';el.dataset.notificationId=id;
     const strong=document.createElement('strong');strong.textContent=n.title||t('إشعار','Notification');
     const small=document.createElement('small');small.textContent=escTime(n.sentAt||n.createdAt||n.timestamp)||t('اضغط لقراءة الرسالة','Tap to read');
-    el.append(strong,small);el.addEventListener('click',()=>window.essOpenNotification(id));box.append(el);
+    const state=document.createElement('small');state.className='ess-read-state';el.append(strong,small,state);el.addEventListener('click',()=>window.essOpenNotification(id));box.append(el);
    });
-   box.scrollTop=scroll;if(active&&!items.has(active))window.essCloseNotification(false);
+   refreshBadge();box.scrollTop=scroll;if(active&&!items.has(active))window.essCloseNotification(false);
   };ref.on('value',listener,e=>console.warn('Notifications:',e));
  }
  window.essOpenNotification=function(id){
@@ -4089,7 +4090,8 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   document.getElementById('essNotificationReader').classList.remove('hidden');
   document.body.style.overflow='hidden';
  };
- window.essCloseNotification=function(back=false,event){event?.stopPropagation();active=null;document.getElementById('essNotificationReader').classList.add('hidden');document.body.style.overflow='';if(back){document.getElementById('notificationPopup').classList.add('show');document.querySelector('.notification-popup-desc').scrollTop=listScroll;}refreshBadge();};
+ window.essCloseNotification=function(back=false,event){event?.stopPropagation();active=null;document.getElementById('essNotificationReader').classList.add('hidden');document.body.style.overflow='';if(back){requestAnimationFrame(()=>{document.getElementById('notificationPopup').classList.add('show');document.querySelector('.notification-popup-desc').scrollTop=listScroll;});}refreshBadge();};
+ document.getElementById('essReaderBack').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();window.essCloseNotification(true,e);});
  if(typeof auth!=='undefined')auth.onAuthStateChanged(()=>setTimeout(bind,500));
  setInterval(()=>{if(typeof auth!=='undefined'&&auth.currentUser&&typeof currentEmpCode!=='undefined'&&currentEmpCode&&!ref)bind()},3000);
 })();
@@ -4243,5 +4245,5 @@ html:has(#notificationPopup.show),body:has(#notificationPopup.show){overscroll-b
 (function(){const popup=document.getElementById('notificationPopup');if(!popup)return;popup.addEventListener('click',e=>e.stopPropagation());
 const fit=()=>{if(!popup.classList.contains('show'))return;popup.style.translate='none';const r=popup.getBoundingClientRect(),v=window.visualViewport,left=(v?.offsetLeft||0)+12,right=(v?.offsetLeft||0)+(v?.width||document.documentElement.clientWidth)-12;const dx=r.left<left?left-r.left:r.right>right?right-r.right:0;popup.style.translate=dx+'px 0';};
 new MutationObserver(fit).observe(popup,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);popup.addEventListener('animationend',fit);})();
-</script></body>
+</script><style>#notificationPopup .ess-notification-item.ess-unread{background:rgba(56,189,248,.12);border-inline-start:3px solid #38bdf8}#notificationPopup .ess-notification-item:not(.ess-unread) strong{font-weight:500}#notificationPopup .ess-read-state{font-size:.7rem;color:var(--muted)}#notificationPopup .ess-unread .ess-read-state{color:var(--accent);font-weight:800}</style></body>
 </html>
