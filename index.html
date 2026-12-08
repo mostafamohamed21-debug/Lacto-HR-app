@@ -888,7 +888,7 @@
   <!-- Full-screen employee notification reader -->
   <section id="essNotificationReader" class="hidden" role="dialog" aria-modal="true" aria-labelledby="essReaderTitle">
     <div class="ess-reader-shell">
-      <button type="button" class="ess-reader-back" onclick="essCloseNotification()" id="essReaderBack">← رجوع للإشعارات</button>
+      <button type="button" class="ess-reader-back" onclick="essCloseNotification(true,event)" id="essReaderBack">← رجوع للإشعارات</button>
       <div class="ess-reader-meta" id="essReaderMeta"></div>
       <h1 id="essReaderTitle"></h1>
       <article id="essReaderBody"></article>
@@ -911,7 +911,7 @@
         </div>
         <div class="notification-popup" id="notificationPopup">
           <div class="notification-popup-title" data-ar="تنبيهات النظام" data-en="System Alerts">تنبيهات النظام</div>
-          <div class="notification-popup-desc" data-ar="لا توجد إشعارات جديدة. تم تفعيل النظام بنجاح!" data-en="No new notifications. System activated successfully!">لا توجد إشعارات جديدة. تم تفعيل النظام بنجاح!</div>
+          <div class="notification-popup-desc">لا توجد إشعارات جديدة. تم تفعيل النظام بنجاح!</div>
         </div>
       </div>
 
@@ -4037,8 +4037,8 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 </style>
 <script>
 (function(){
- let listener=null,ref=null,items=new Map(),active=null,seen=new Set(),seenKey='';
- const refreshBadge=()=>{const n=[...items].filter(([id,v])=>!seen.has(id)&&!v.acknowledgement).length;const b=document.querySelector('.notification-badge');if(b){b.hidden=!n;b.textContent=n>99?'99+':String(n);}};
+ let listener=null,ref=null,items=new Map(),active=null,seen=new Set(),seenKey='',listScroll=0;
+ const refreshBadge=()=>{const n=[...items].filter(([id,v])=>!seen.has(id)&&!v.acknowledgement).length;const b=document.querySelector('.notification-badge');if(b){b.hidden=!n;b.style.display=n?'flex':'none';b.textContent=n?(n>99?'99+':String(n)):'';}};
  const t=(ar,en)=>document.documentElement.lang==='en'?en:ar;
  const escTime=v=>{if(typeof v!=='number')return '';try{return new Date(v).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-EG')}catch(e){return ''}};
  function bind(){
@@ -4049,7 +4049,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   listener=snap=>{
    items=new Map();const rows=[];snap.forEach(child=>{const n=child.val();if(n&&typeof n==='object'){items.set(child.key,n);rows.push([child.key,n]);}});rows.reverse();refreshBadge();
    const box=document.querySelector('.notification-popup-desc');if(!box)return;
-   box.replaceChildren();
+   const scroll=box.scrollTop;box.replaceChildren();
    if(!rows.length){box.textContent=t('لا توجد إشعارات جديدة','No new notifications');return;}
    rows.forEach(([id,n])=>{
     const el=document.createElement('button');el.type='button';el.className='ess-notification-item';
@@ -4057,11 +4057,11 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
     const small=document.createElement('small');small.textContent=escTime(n.sentAt||n.createdAt||n.timestamp)||t('اضغط لقراءة الرسالة','Tap to read');
     el.append(strong,small);el.addEventListener('click',()=>window.essOpenNotification(id));box.append(el);
    });
-   if(active&&!items.has(active))window.essCloseNotification();
+   box.scrollTop=scroll;if(active&&!items.has(active))window.essCloseNotification(false);
   };ref.on('value',listener,e=>console.warn('Notifications:',e));
  }
  window.essOpenNotification=function(id){
-  const n=items.get(id);if(!n)return;active=id;seen.add(id);try{localStorage.setItem(seenKey,JSON.stringify([...seen]));}catch(e){}refreshBadge();
+  const n=items.get(id);if(!n)return;listScroll=document.querySelector('.notification-popup-desc').scrollTop;active=id;seen.add(id);try{localStorage.setItem(seenKey,JSON.stringify([...seen]));}catch(e){}refreshBadge();
   document.getElementById('essReaderTitle').textContent=n.title||t('إشعار','Notification');
   document.getElementById('essReaderBody').textContent=n.body||n.message||'';
   document.getElementById('essReaderMeta').textContent=escTime(n.sentAt||n.createdAt||n.timestamp);
@@ -4089,7 +4089,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   document.getElementById('essNotificationReader').classList.remove('hidden');
   document.body.style.overflow='hidden';
  };
- window.essCloseNotification=function(){active=null;document.getElementById('essNotificationReader').classList.add('hidden');document.body.style.overflow='';};
+ window.essCloseNotification=function(back=false,event){event?.stopPropagation();active=null;document.getElementById('essNotificationReader').classList.add('hidden');document.body.style.overflow='';if(back){document.getElementById('notificationPopup').classList.add('show');document.querySelector('.notification-popup-desc').scrollTop=listScroll;}refreshBadge();};
  if(typeof auth!=='undefined')auth.onAuthStateChanged(()=>setTimeout(bind,500));
  setInterval(()=>{if(typeof auth!=='undefined'&&auth.currentUser&&typeof currentEmpCode!=='undefined'&&currentEmpCode&&!ref)bind()},3000);
 })();
