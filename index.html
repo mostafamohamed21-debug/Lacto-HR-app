@@ -3720,34 +3720,59 @@ function lmRefreshEmployeeLanguage(){
         msg.innerText = currentLang === 'ar' ? "❌ حدث خطأ في الاتصال، حاول مرة أخرى." : "❌ Error occurred, try again."; 
       });
     }
+let essEntryMode='',essEntrySeq=0;
+function essEntryText(a,b){return currentLang==='ar'?a:b;}
 async function essPilotActivate(){
- const ar=currentLang==='ar',t=(a,b)=>ar?a:b;
- const code=document.getElementById('empCode').value.trim(),error=document.getElementById('error');
- if(code!=='128'){error.textContent=t('التفعيل التجريبي متاح للكود 128 فقط','Pilot activation is available for code 128 only');return;}
- if(essPilotActivate.busy)return;
- const token=prompt(t('أدخل كود التفعيل','Enter activation code'));
- if(!token||! /^[a-f0-9]{32}$/i.test(token.trim()))return;
- const pass=document.getElementById('empPass').value;
- if(pass.length<8){error.textContent=t('أدخل كلمة مرور من 8 أحرف على الأقل','Enter a password of at least 8 characters');return;}
- if(prompt(t('أكد كلمة المرور','Confirm password'))!==pass){error.textContent=t('كلمتا المرور غير متطابقتين','Passwords do not match');return;}
- essPilotActivate.busy=true;
+ const t=essEntryText,code=document.getElementById('empCode').value.trim(),error=document.getElementById('error');
+ if(code!=='128'||essEntryMode!=='activate'||essPilotActivate.busy)return;
+ const token=document.getElementById('essActivationToken').value.trim(),pass=document.getElementById('empPass').value;
+ if(!/^[a-f0-9]{32}$/i.test(token)){error.textContent=t('أدخل كود التفعيل الصحيح','Enter a valid activation code');return;}
+ if(pass.length<8){error.textContent=t('كلمة المرور لا تقل عن 8 أحرف','Password must contain at least 8 characters');return;}
+ if(document.getElementById('essConfirmPass').value!==pass){error.textContent=t('كلمتا المرور غير متطابقتين','Passwords do not match');return;}
+ essPilotActivate.busy=true;const button=document.getElementById('t-loginBtn');button.disabled=true;
  let created=null,claimed=false;
  try{
- const proof=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token.trim().toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
+ const proof=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token.toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
  await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
  const credential=await auth.createUserWithEmailAndPassword(essEmail(code),pass);created=credential.user;
  await db.ref(accountPath(code)).set({authUid:created.uid,status:'Active',activationProof:proof,activatedAt:firebase.database.ServerValue.TIMESTAMP});
- claimed=true;
- await login();
- }catch(e){if(created&&!claimed){try{const snap=await db.ref(accountPath(code)).once('value');if(!snap.exists())await created.delete();}catch(_){}}error.textContent=t('تعذر التفعيل؛ راجع الموارد البشرية','Activation failed; contact HR')+' ('+(e.code||'error')+')';}
- finally{essPilotActivate.busy=false;}
+ claimed=true;document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';
+ essSetEntryMode('login');await login();
+ }catch(e){if(created&&!claimed){try{const snap=await db.ref(accountPath(code)).once('value');if(!snap.exists())await created.delete();}catch(_){}try{await auth.signOut();}catch(_){}}
+ error.textContent=t('تعذر التفعيل؛ تحقق من الكود أو راجع الموارد البشرية','Activation failed; check the code or contact HR');}
+ finally{essPilotActivate.busy=false;button.disabled=false;}
+}
+function essSetEntryMode(mode){
+ essEntryMode=mode;
+ const pass=document.getElementById('empPass'),button=document.getElementById('t-loginBtn'),remember=document.getElementById('rememberMe');
+ pass.closest('.password-container').style.display=mode?'':'none';
+ remember.closest('label').style.display=mode==='login'?'':'none';
+ document.getElementById('essActivationToken').style.display=mode==='activate'?'':'none';
+ document.getElementById('essConfirmPass').style.display=mode==='activate'?'':'none';
+ const labels=mode==='activate'?['إنشاء الحساب','Create account']:mode==='login'?['دخول الحساب','Sign In']:['متابعة','Continue'];
+ button.dataset.ar=labels[0];button.dataset.en=labels[1];button.textContent=essEntryText(...labels);
+ button.onclick=()=>mode==='activate'?essPilotActivate():mode==='login'?login():essResolveEntry();
+}
+async function essResolveEntry(){
+ const code=document.getElementById('empCode').value.trim(),error=document.getElementById('error'),seq=++essEntrySeq;
+ error.textContent='';
+ if(!/^\d+$/.test(code))return;
+ if(code==='2'){essSetEntryMode('login');return;}
+ if(code!=='128'){error.textContent=essEntryText('الحساب غير متاح حاليًا','Account not currently available');return;}
+ try{const snap=await db.ref(accountPath(code)+'/status').once('value');if(seq!==essEntrySeq)return;
+ if(!snap.exists())essSetEntryMode('activate');else if(snap.val()==='Active')essSetEntryMode('login');else error.textContent=essEntryText('الحساب غير نشط، راجع الموارد البشرية','Account inactive; contact HR');
+ }catch(e){if(seq===essEntrySeq)error.textContent=essEntryText('تعذر التحقق من الحساب، حاول مرة أخرى','Unable to check account; retry');}
 }
 function essInstallPilotButton(){
- const input=document.getElementById('empPass');if(!input||document.getElementById('ess-pilot-activate'))return;
- const b=document.createElement('button');b.type='button';b.id='ess-pilot-activate';b.textContent='تفعيل الحساب لأول مرة / First activation';b.style.cssText='display:block;margin:12px auto;color:var(--text,#38bdf8);background:transparent;border:1px solid #38bdf8;border-radius:8px;padding:8px';b.onclick=essPilotActivate;input.parentElement.after(b);
+ const pass=document.getElementById('empPass'),code=document.getElementById('empCode');if(!pass||document.getElementById('essActivationToken'))return;
+ const wrap=pass.closest('.password-container');
+ for(const [id,type,ar,en] of [['essActivationToken','password','كود التفعيل','Activation code'],['essConfirmPass','password','تأكيد كلمة المرور','Confirm password']]){
+ const el=document.createElement('input');el.id=id;el.type=type;el.autocomplete='off';el.dataset.arPlaceholder=ar;el.dataset.enPlaceholder=en;el.placeholder=essEntryText(ar,en);if(id==='essActivationToken')wrap.before(el);else wrap.after(el);
+ }
+ let timer;code.addEventListener('input',()=>{++essEntrySeq;clearTimeout(timer);document.getElementById('error').textContent='';pass.value='';document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';essSetEntryMode('');if(code.value.trim()==='2'||code.value.trim()==='128')timer=setTimeout(essResolveEntry,350);});
+ essSetEntryMode('');if(code.value.trim())essResolveEntry();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',essInstallPilotButton);else essInstallPilotButton();
-
 async function login() {
       const code = document.getElementById('empCode').value.trim();
       const pass = document.getElementById('empPass').value;
