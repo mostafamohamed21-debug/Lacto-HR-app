@@ -3724,7 +3724,7 @@ let essEntryMode='',essEntrySeq=0;
 function essEntryText(a,b){return currentLang==='ar'?a:b;}
 async function essPilotActivate(){
  const t=essEntryText,code=document.getElementById('empCode').value.trim(),error=document.getElementById('error');
- if(code!=='128'||essEntryMode!=='activate'||essPilotActivate.busy)return;
+ if(!/^\d+$/.test(code)||code==='2'||essEntryMode!=='activate'||essPilotActivate.busy)return;
  const token=document.getElementById('essActivationToken').value.trim(),pass=document.getElementById('empPass').value;
  if(!/^[a-f0-9]{32}$/i.test(token)){error.textContent=t('أدخل كود التفعيل الصحيح','Enter a valid activation code');return;}
  if(pass.length<8){error.textContent=t('كلمة المرور لا تقل عن 8 أحرف','Password must contain at least 8 characters');return;}
@@ -3758,7 +3758,7 @@ async function essResolveEntry(){
  error.textContent='';
  if(!/^\d+$/.test(code))return;
  if(code==='2'){essSetEntryMode('login');return;}
- if(code!=='128'){error.textContent=essEntryText('الحساب غير متاح حاليًا','Account not currently available');return;}
+ 
  try{const snap=await db.ref(accountPath(code)+'/status').once('value');if(seq!==essEntrySeq)return;
  if(!snap.exists())essSetEntryMode('activate');else if(snap.val()==='Active')essSetEntryMode('login');else error.textContent=essEntryText('الحساب غير نشط، راجع الموارد البشرية','Account inactive; contact HR');
  }catch(e){if(seq===essEntrySeq)error.textContent=essEntryText('تعذر التحقق من الحساب، حاول مرة أخرى','Unable to check account; retry');}
@@ -3769,7 +3769,7 @@ function essInstallPilotButton(){
  for(const [id,type,ar,en] of [['essActivationToken','password','كود التفعيل','Activation code'],['essConfirmPass','password','تأكيد كلمة المرور','Confirm password']]){
  const el=document.createElement('input');el.id=id;el.type=type;el.autocomplete='off';el.dataset.arPlaceholder=ar;el.dataset.enPlaceholder=en;el.placeholder=essEntryText(ar,en);if(id==='essActivationToken')wrap.before(el);else wrap.after(el);
  }
- let timer;code.addEventListener('input',()=>{++essEntrySeq;clearTimeout(timer);document.getElementById('error').textContent='';pass.value='';document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';essSetEntryMode('');if(code.value.trim()==='2'||code.value.trim()==='128')timer=setTimeout(essResolveEntry,350);});
+ let timer;code.addEventListener('input',()=>{++essEntrySeq;clearTimeout(timer);document.getElementById('error').textContent='';pass.value='';document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';essSetEntryMode('');if(/^\d+$/.test(code.value.trim()))timer=setTimeout(essResolveEntry,500);});
  essSetEntryMode('');if(code.value.trim())essResolveEntry();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',essInstallPilotButton);else essInstallPilotButton();
