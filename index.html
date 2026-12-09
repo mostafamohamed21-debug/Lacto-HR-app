@@ -2839,7 +2839,7 @@ function lmRefreshEmployeeLanguage(){
       // Set this to the exact email used for Amgad's Firebase Authentication account.
       '2': 'hr.naseemalakhwa@gmail.com'
     });
-    const essEmail = code => ESS_TEST_EMAILS[String(code)] || null;
+    const essEmail = code => /^[0-9]+$/.test(String(code)) ? (ESS_TEST_EMAILS[String(code)] || ('employee-'+String(code)+'@ess.lactomisr.invalid')) : null;
     const employeePath = code => 'employees_v2/' + String(code);
     const accountPath = code => 'ess_accounts/' + String(code);
     const portalField = (record, ...names) => {
