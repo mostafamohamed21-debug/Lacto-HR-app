@@ -3720,6 +3720,34 @@ function lmRefreshEmployeeLanguage(){
         msg.innerText = currentLang === 'ar' ? "❌ حدث خطأ في الاتصال، حاول مرة أخرى." : "❌ Error occurred, try again."; 
       });
     }
+async function essPilotActivate(){
+ const ar=currentLang==='ar',t=(a,b)=>ar?a:b;
+ const code=document.getElementById('empCode').value.trim(),error=document.getElementById('error');
+ if(code!=='128'){error.textContent=t('التفعيل التجريبي متاح للكود 128 فقط','Pilot activation is available for code 128 only');return;}
+ if(essPilotActivate.busy)return;
+ const token=prompt(t('أدخل كود التفعيل','Enter activation code'));
+ if(!token||! /^[a-f0-9]{32}$/i.test(token.trim()))return;
+ const pass=document.getElementById('empPass').value;
+ if(pass.length<8){error.textContent=t('أدخل كلمة مرور من 8 أحرف على الأقل','Enter a password of at least 8 characters');return;}
+ if(prompt(t('أكد كلمة المرور','Confirm password'))!==pass){error.textContent=t('كلمتا المرور غير متطابقتين','Passwords do not match');return;}
+ essPilotActivate.busy=true;
+ let created=null,claimed=false;
+ try{
+ const proof=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token.trim().toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
+ await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+ const credential=await auth.createUserWithEmailAndPassword(essEmail(code),pass);created=credential.user;
+ await db.ref(accountPath(code)).set({authUid:created.uid,status:'Active',activationProof:proof,activatedAt:firebase.database.ServerValue.TIMESTAMP});
+ claimed=true;
+ await login();
+ }catch(e){if(created&&!claimed){try{const snap=await db.ref(accountPath(code)).once('value');if(!snap.exists())await created.delete();}catch(_){}}error.textContent=t('تعذر التفعيل؛ راجع الموارد البشرية','Activation failed; contact HR')+' ('+(e.code||'error')+')';}
+ finally{essPilotActivate.busy=false;}
+}
+function essInstallPilotButton(){
+ const input=document.getElementById('empPass');if(!input||document.getElementById('ess-pilot-activate'))return;
+ const b=document.createElement('button');b.type='button';b.id='ess-pilot-activate';b.textContent='تفعيل الحساب لأول مرة / First activation';b.style.cssText='display:block;margin:12px auto;color:var(--text,#38bdf8);background:transparent;border:1px solid #38bdf8;border-radius:8px;padding:8px';b.onclick=essPilotActivate;input.parentElement.after(b);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',essInstallPilotButton);else essInstallPilotButton();
+
 async function login() {
       const code = document.getElementById('empCode').value.trim();
       const pass = document.getElementById('empPass').value;
