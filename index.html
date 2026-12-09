@@ -3773,6 +3773,30 @@ function essInstallPilotButton(){
  essSetEntryMode('');if(code.value.trim())essResolveEntry();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',essInstallPilotButton);else essInstallPilotButton();
+let essSessionAccountRef=null,essSessionAccountHandler=null,essSessionClosing=false;
+function essStopSessionGuard(){
+ if(essSessionAccountRef&&essSessionAccountHandler)essSessionAccountRef.off('value',essSessionAccountHandler);
+ essSessionAccountRef=null;essSessionAccountHandler=null;
+}
+function essStartSessionGuard(code,uid){
+ essStopSessionGuard();essSessionClosing=false;
+ const close=async()=>{
+ if(essSessionClosing||currentEmpCode!==code||auth.currentUser?.uid!==uid)return;
+ essSessionClosing=true;essStopSessionGuard();
+ sessionStorage.setItem('ess_session_closed','1');
+ document.body.style.visibility='hidden';
+ try{await logout();}catch(e){window.location.reload();}
+ };
+ essSessionAccountRef=db.ref(accountPath(code));
+ essSessionAccountHandler=snap=>{const account=snap.val();if(!account||account.status!=='Active'||account.authUid!==uid)close();};
+ essSessionAccountRef.on('value',essSessionAccountHandler,close);
+}
+window.addEventListener('DOMContentLoaded',()=>{
+ if(sessionStorage.getItem('ess_session_closed')){
+ sessionStorage.removeItem('ess_session_closed');
+ document.getElementById('error').textContent=essEntryText('تم إنهاء الجلسة؛ راجع الموارد البشرية','Session ended; contact HR');
+ }
+});
 async function login() {
       const code = document.getElementById('empCode').value.trim();
       const pass = document.getElementById('empPass').value;
@@ -3796,6 +3820,7 @@ async function login() {
         if (!snapshot.exists()) throw new Error('profile-missing');
         const user = portalEmployeeAdapter(snapshot.val(),code);
         currentUserData = user; currentEmpCode = code;
+        essStartSessionGuard(code,credential.user.uid);
         if (rememberMe) localStorage.setItem('lacto_saved_code', code);
         else localStorage.removeItem('lacto_saved_code');
         localStorage.removeItem('lacto_saved_pass');
@@ -3905,6 +3930,7 @@ async function login() {
       essPilotLeaveRef.on('value',snap=>{if(String(currentEmpCode)!==String(code))return;essPilotLeaveRows=snap.val()||{};essRefreshPilotLeaveBalance();},err=>console.warn('ESS leave ledger read:',err.code||err.message));
     }
     async function logout() {
+      essStopSessionGuard();
       essStopEmployeeProfile();
       if(essPilotLeaveRef){essPilotLeaveRef.off();essPilotLeaveRef=null;}essPilotLeaveRows={};
       detachAttendanceListeners();
