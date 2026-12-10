@@ -35,7 +35,11 @@ async function openDirect(db,auth,code){
  if(!target)throw Error('Employee unavailable');
  const id=directId(me,target.uid);
  // Request only: authorized administrative processing must verify both active identities.
- await db.ref('lacto_connect/direct_requests').child(me).child(id).set({targetCode:code});
+ const updates={};
+ updates['conversations/'+id]={type:'direct',creatorUid:me,peerUid:target.uid,members:{[me]:true,[target.uid]:true}};
+ updates['inbox/'+me+'/'+id]=true;
+ updates['inbox/'+target.uid+'/'+id]=true;
+ try{await db.ref('lacto_connect').update(updates);}catch(e){const existing=await db.ref('lacto_connect/conversations/'+id).once('value').catch(()=>null);if(!existing?.exists()||existing.val()?.members?.[me]!==true||existing.val()?.members?.[target.uid]!==true)throw e;}
  return id;
 }
 g.LactoConnectDirectory=Object.freeze({sync,search,directId,openDirect});
