@@ -2878,11 +2878,15 @@ function lmRefreshEmployeeLanguage(){
    function essRenderQualifications(){
  const el=document.getElementById('essActualQualifications');if(!el)return;
  const raw=currentUserData||{},ar=currentLang==='ar';
- const q=portalField(raw,...(ar?['المؤهل الدراسي','المؤهل','qualification','education']:['qualification en','education en','qualification','education','المؤهل الدراسي','المؤهل']));
- const y=portalField(raw,'سنة التخرج','graduation year','graduationYear');
+ const q=portalField(raw,...(ar?['المؤهل','المؤهل الدراسي','qualification']:['qualification','المؤهل']));
+ const issuer=portalField(raw,...(ar?['جهة المؤهل','qulification issuing authority','qualification issuing authority','qualAuth']:['qulification issuing authority','qualification issuing authority','qualAuth','جهة المؤهل']));
+ const date=portalField(raw,'تاريخ الحصول على المؤهل','qualification date','qualificationDate','سنة التخرج','graduation year','graduationYear');
  el.replaceChildren();
- const line=document.createElement('div');line.textContent=typeof q==='string'&&q.trim()?q:(ar?'لا توجد بيانات مؤهل مسجلة':'No qualification recorded');el.append(line);
- if(q&&y&&(typeof y==='string'||typeof y==='number')){const year=document.createElement('div');year.textContent=(ar?'سنة التخرج: ':'Graduation year: ')+y;el.append(year);}
+ const line=document.createElement('div');line.style.cssText='font-weight:700;color:var(--text);margin-bottom:.4rem';line.textContent=q?String(q):(ar?'لا توجد بيانات مؤهل مسجلة':'No qualification recorded');el.append(line);
+ if(!q)return;
+ for(const [label,value] of [[ar?'جهة المؤهل':'Issuing authority',issuer],[ar?'تاريخ الحصول على المؤهل / سنة التخرج':'Qualification date / graduation year',date]]){
+ const row=document.createElement('div');row.style.marginBottom='.25rem';row.textContent=label+': '+(value?String(value):(ar?'غير مسجل':'Not recorded'));el.append(row);
+ }
 }
 function updateContentTranslations() {
   essRenderQualifications();
@@ -3789,7 +3793,7 @@ function essStartSessionGuard(code,uid){
 window.addEventListener('DOMContentLoaded',()=>{
  if(sessionStorage.getItem('ess_session_closed')){
  sessionStorage.removeItem('ess_session_closed');
- document.getElementById('error').textContent=essEntryText('تم إنهاء الجلسة؛ راجع الموارد البشرية','Session ended; contact HR');
+ document.getElementById('error').textContent=essEntryText('تم إيقاف حسابك، الرجاء التوجه لإدارة الموارد البشرية','Your account has been suspended. Please contact Human Resources.');
  }
 });
 async function login() {
