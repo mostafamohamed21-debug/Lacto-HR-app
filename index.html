@@ -3721,11 +3721,17 @@ function updateContentTranslations() {
     }
 let essEntryMode='',essEntrySeq=0;
 function essEntryText(a,b){return currentLang==='ar'?a:b;}
+const essEmailKey=code=>'lacto_login_email_'+code;
+const essEnteredEmail=()=>document.getElementById('essLoginEmail').value.trim().toLowerCase();
+async function essResetPassword(){const email=essEnteredEmail()||localStorage.getItem(essEmailKey(document.getElementById('empCode').value.trim()));const error=document.getElementById('error');if(!email||email.endsWith('@ess.lactomisr.invalid')){error.textContent=essEntryText('أدخل بريدك الحقيقي المسجل مسبقاً أو راجع الموارد البشرية','Enter your registered real email or contact HR');return;}try{await auth.sendPasswordResetEmail(email);}catch(e){if(e.code!=='auth/user-not-found'){error.textContent=essEntryText('تعذر إرسال الرابط، حاول لاحقاً','Unable to send link; retry later');return;}}error.textContent=essEntryText('إذا كان البريد مسجلاً سيصلك رابط الاستعادة','If registered, a reset link will be sent');}
+async function essLinkEmail(){const u=auth.currentUser;if(!u)return;const email=prompt(essEntryText('أدخل بريدك الإلكتروني الحقيقي','Enter your real email'));if(!email)return;const pass=prompt(essEntryText('أدخل كلمة المرور الحالية للتأكيد','Confirm current password'));if(!pass)return;try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pass));await u.verifyBeforeUpdateEmail(email.trim());alert(essEntryText('تم إرسال رابط تأكيد تغيير البريد. بعد تأكيده استخدم البريد الجديد عند الدخول.','Email change verification sent. After confirmation, sign in with the new email.'));}catch(e){alert(essEntryText('تعذر ربط البريد: ','Unable to link email: ')+e.code);}}
+
 async function essPilotActivate(){
  const t=essEntryText,code=document.getElementById('empCode').value.trim(),error=document.getElementById('error');
  if(!/^\d+$/.test(code)||code==='2'||essEntryMode!=='activate'||essPilotActivate.busy)return;
  const token=document.getElementById('essActivationToken').value.trim(),pass=document.getElementById('empPass').value;
  if(!/^[a-f0-9]{32}$/i.test(token)){error.textContent=t('أدخل كود التفعيل الصحيح','Enter a valid activation code');return;}
+ const email=essEnteredEmail();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.endsWith('@ess.lactomisr.invalid')||email!==document.getElementById('essConfirmEmail').value.trim().toLowerCase()){error.textContent=t('أدخل بريداً حقيقياً وأكد مطابقته','Enter and confirm a real email');return;}
  if(pass.length<8){error.textContent=t('كلمة المرور لا تقل عن 8 أحرف','Password must contain at least 8 characters');return;}
  if(document.getElementById('essConfirmPass').value!==pass){error.textContent=t('كلمتا المرور غير متطابقتين','Passwords do not match');return;}
  essPilotActivate.busy=true;const button=document.getElementById('t-loginBtn');button.disabled=true;
@@ -3733,10 +3739,10 @@ async function essPilotActivate(){
  try{
  const proof=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token.toLowerCase()))),b=>b.toString(16).padStart(2,'0')).join('');
  await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
- const credential=await auth.createUserWithEmailAndPassword(essEmail(code),pass);created=credential.user;
+ const credential=await auth.createUserWithEmailAndPassword(email,pass);created=credential.user;
  await db.ref(accountPath(code)).set({authUid:created.uid,status:'Active',activationProof:proof,activatedAt:firebase.database.ServerValue.TIMESTAMP});
- claimed=true;document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';
- essSetEntryMode('login');await login();
+ claimed=true;try{await created.sendEmailVerification();}catch(e){console.warn('Verification email:',e.code);}document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';
+ essSetEntryMode('login');document.getElementById('essLoginEmail').value=email;await login();
  }catch(e){if(created&&!claimed){try{const snap=await db.ref(accountPath(code)).once('value');if(!snap.exists())await created.delete();}catch(_){}try{await auth.signOut();}catch(_){}}
  error.textContent=t('تعذر التفعيل؛ تحقق من الكود أو راجع الموارد البشرية','Activation failed; check the code or contact HR');}
  finally{essPilotActivate.busy=false;button.disabled=false;}
@@ -3748,6 +3754,7 @@ function essSetEntryMode(mode){
  remember.closest('label').style.display=mode==='login'?'':'none';
  document.getElementById('essActivationToken').style.display=mode==='activate'?'':'none';
  document.getElementById('essConfirmPass').style.display=mode==='activate'?'':'none';
+ const email=document.getElementById('essLoginEmail'),saved=localStorage.getItem(essEmailKey(document.getElementById('empCode').value.trim()));email.style.display=mode?'':'none';email.value=mode==='login'?(saved||''):email.value;document.getElementById('essConfirmEmail').style.display=mode==='activate'?'':'none';document.getElementById('essForgot').style.display=mode==='login'?'':'none';
  const labels=mode==='activate'?['إنشاء الحساب','Create account']:mode==='login'?['دخول الحساب','Sign In']:['متابعة','Continue'];
  button.dataset.ar=labels[0];button.dataset.en=labels[1];button.textContent=essEntryText(...labels);
  button.onclick=()=>mode==='activate'?essPilotActivate():mode==='login'?login():essResolveEntry();
@@ -3765,10 +3772,11 @@ async function essResolveEntry(){
 function essInstallPilotButton(){
  const pass=document.getElementById('empPass'),code=document.getElementById('empCode');if(!pass||document.getElementById('essActivationToken'))return;
  const wrap=pass.closest('.password-container');
- for(const [id,type,ar,en] of [['essActivationToken','password','كود التفعيل','Activation code'],['essConfirmPass','password','تأكيد كلمة المرور','Confirm password']]){
- const el=document.createElement('input');el.id=id;el.type=type;el.autocomplete='off';el.dataset.arPlaceholder=ar;el.dataset.enPlaceholder=en;el.placeholder=essEntryText(ar,en);if(id==='essActivationToken')wrap.before(el);else wrap.after(el);
+ for(const [id,type,ar,en] of [['essActivationToken','password','كود التفعيل','Activation code'],['essLoginEmail','email','البريد الإلكتروني (أو اتركه للحساب القديم)','Email (or leave blank for legacy account)'],['essConfirmEmail','email','تأكيد البريد الإلكتروني','Confirm email'],['essConfirmPass','password','تأكيد كلمة المرور','Confirm password']]){
+ const el=document.createElement('input');el.id=id;el.type=type;el.autocomplete='off';el.dataset.arPlaceholder=ar;el.dataset.enPlaceholder=en;el.placeholder=essEntryText(ar,en);if(id==='essConfirmPass')wrap.after(el);else wrap.before(el);
  }
- let timer;code.addEventListener('input',()=>{++essEntrySeq;clearTimeout(timer);document.getElementById('error').textContent='';pass.value='';document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';essSetEntryMode('');if(/^\d+$/.test(code.value.trim()))timer=setTimeout(essResolveEntry,500);});
+ const forgot=document.createElement('button');forgot.type='button';forgot.id='essForgot';forgot.dataset.ar='نسيت كلمة المرور؟';forgot.dataset.en='Forgot password?';forgot.textContent=essEntryText(forgot.dataset.ar,forgot.dataset.en);forgot.style.cssText='background:none;border:0;color:#38bdf8;cursor:pointer;margin:8px';forgot.onclick=essResetPassword;wrap.after(forgot);
+ let timer;code.addEventListener('input',()=>{++essEntrySeq;clearTimeout(timer);document.getElementById('error').textContent='';pass.value='';document.getElementById('essLoginEmail').value='';document.getElementById('essConfirmEmail').value='';document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';essSetEntryMode('');if(/^\d+$/.test(code.value.trim()))timer=setTimeout(essResolveEntry,500);});
  essSetEntryMode('');if(code.value.trim())essResolveEntry();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',essInstallPilotButton);else essInstallPilotButton();
@@ -3811,7 +3819,7 @@ async function login() {
       }
       try {
         await auth.setPersistence(rememberMe ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
-        const credential = await auth.signInWithEmailAndPassword(essEmail(code), pass);
+        const credential = await auth.signInWithEmailAndPassword(essEnteredEmail()||essEmail(code), pass);
         const accountSnap = await db.ref(accountPath(code)).once('value');
         const account = accountSnap.val();
         if (!account || account.authUid !== credential.user.uid || account.status !== 'Active') throw new Error('inactive');
@@ -3821,8 +3829,9 @@ async function login() {
         currentUserData = user; currentEmpCode = code;
         essRenderQualifications();
         essStartSessionGuard(code,credential.user.uid);
-        if (rememberMe) localStorage.setItem('lacto_saved_code', code);
-        else localStorage.removeItem('lacto_saved_code');
+        if (rememberMe) {localStorage.setItem('lacto_saved_code', code);localStorage.setItem(essEmailKey(code),credential.user.email);} else localStorage.removeItem(essEmailKey(code));
+        const profile=document.getElementById('profile-page-code');if(profile&&!document.getElementById('essLinkEmail')){const link=document.createElement('button');link.id='essLinkEmail';link.type='button';link.dataset.ar='ربط أو تغيير البريد الإلكتروني';link.dataset.en='Link or change email';link.textContent=essEntryText(link.dataset.ar,link.dataset.en);link.onclick=essLinkEmail;profile.after(link);}
+        if (!rememberMe) localStorage.removeItem('lacto_saved_code');
         localStorage.removeItem('lacto_saved_pass');
         document.getElementById('empPass').value = '';
           document.getElementById('dash-name').innerText = lmLocalizedUserField(user,'name'); document.getElementById('dash-code-val').innerText = code;
