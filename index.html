@@ -3744,7 +3744,15 @@ async function essPilotActivate(){
  claimed=true;try{await created.sendEmailVerification();}catch(e){console.warn('Verification email:',e.code);}document.getElementById('essActivationToken').value='';document.getElementById('essConfirmPass').value='';
  essSetEntryMode('login');document.getElementById('essLoginEmail').value=email;await login();
  }catch(e){if(created&&!claimed){try{const snap=await db.ref(accountPath(code)).once('value');if(!snap.exists())await created.delete();}catch(_){}try{await auth.signOut();}catch(_){}}
- error.textContent=t('تعذر التفعيل؛ تحقق من الكود أو راجع الموارد البشرية','Activation failed; check the code or contact HR');}
+ const messages={
+ 'auth/email-already-in-use':t('البريد الإلكتروني مستخدم بالفعل. استخدم بريداً آخر أو راجع الموارد البشرية.','This email is already in use. Use another email or contact HR.'),
+ 'auth/invalid-email':t('البريد الإلكتروني غير صحيح.','Invalid email address.'),
+ 'auth/weak-password':t('كلمة المرور ضعيفة. اختر كلمة مرور أقوى.','Choose a stronger password.'),
+ 'auth/network-request-failed':t('تعذر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.','Network error. Check your connection and retry.'),
+ 'auth/too-many-requests':t('محاولات كثيرة. حاول لاحقاً.','Too many attempts. Try again later.'),
+ 'auth/operation-not-allowed':t('خدمة التسجيل غير متاحة. راجع الموارد البشرية.','Registration unavailable. Contact HR.')
+ };
+ error.textContent=messages[e.code]||(/permission.denied/i.test(String(e.code||e.message))?t('تعذر اعتماد التفعيل. تحقق من صلاحية الكود أو راجع الموارد البشرية.','Activation not authorized. Check code validity or contact HR.'):t('تعذر إتمام التفعيل. حاول مرة أخرى أو راجع الموارد البشرية.','Unable to complete activation. Retry or contact HR.'));}
  finally{essPilotActivate.busy=false;button.disabled=false;}
 }
 function essSetEntryMode(mode){
