@@ -3411,6 +3411,11 @@ function updateContentTranslations() {
       const el=document.getElementById('t-checkinStatusText');
       if(el) el.textContent=(currentLang==='en' ? 'Selected ' + (essSelectedPunch==='IN'?'Check In':'Check Out') + '. Tap the fingerprint button to capture selfie and GPS.' : 'تم اختيار '+(essSelectedPunch==='IN'?'الحضور':'الانصراف')+' — اضغط زر البصمة لتشغيل الكاميرا والموقع.');
     }
+    async function essSharedPunchEvidence(date){
+      const snap=await db.ref('attendance_evidence/'+currentEmpCode+'/'+date+'/punches').once('value');
+      const rows=Object.values(snap.val()||{}).filter(r=>r&&['device','manual','ess'].includes(r.source)&&Number.isFinite(Date.parse(r.stamp)));
+      return {hasIn:rows.some(r=>String(r.punch).toUpperCase()==='IN'),hasOut:rows.some(r=>String(r.punch).toUpperCase()==='OUT')};
+    }
     let essPunchBusy=false;
     async function verifyLocationAndCheckIn() {
       if(essPunchBusy)return;
@@ -3429,7 +3434,9 @@ function updateContentTranslations() {
           statusText.textContent=selectedPunch==='IN'?tr('تم تسجيل الحضور من قبل اليوم','Check-in was already recorded today'):tr('تم تسجيل الانصراف من قبل اليوم','Check-out was already recorded today');
           essPunchBusy=false;return;
         }
-        if(selectedPunch==='OUT'&&!active.some(r=>r.punchType==='IN')){
+        const shared=await essSharedPunchEvidence(today);
+        if((selectedPunch==='IN'&&shared.hasIn)||(selectedPunch==='OUT'&&shared.hasOut)){statusText.textContent=tr('تم تسجيل هذه البصمة بالفعل','This punch is already recorded');essPunchBusy=false;return;}
+        if(selectedPunch==='OUT'&&!active.some(r=>r.punchType==='IN')&&!shared.hasIn){
           statusText.textContent=tr('سجّل الحضور أولًا قبل الانصراف','Check in before checking out');essPunchBusy=false;return;
         }
       }catch(preErr){console.error('Attendance preflight:',preErr);statusText.textContent=tr('تعذر التحقق من البصمات السابقة، حاول مجددًا','Could not verify previous punches; please retry');essPunchBusy=false;return;}
@@ -3478,7 +3485,9 @@ function updateContentTranslations() {
         const existingToday = Object.values(existingSnap.val() || {}).filter(r => r && r.clientDate === todayKey && r.verificationStatus !== 'REJECTED');
         const punchType = selectedPunch;
         if(existingToday.some(r=>r.punchType===punchType)) throw Error('PUNCH_ALREADY_REQUESTED_TODAY');
-        if(punchType==='OUT' && !existingToday.some(r=>r.punchType==='IN')) throw Error('CHECK_IN_REQUIRED_FIRST');
+        const sharedFinal=await essSharedPunchEvidence(todayKey);
+        if((punchType==='IN'&&sharedFinal.hasIn)||(punchType==='OUT'&&sharedFinal.hasOut))throw Error('PUNCH_ALREADY_REQUESTED_TODAY');
+        if(punchType==='OUT' && !existingToday.some(r=>r.punchType==='IN')&&!sharedFinal.hasIn) throw Error('CHECK_IN_REQUIRED_FIRST');
         const payload={selfieData,attemptStartedAt,type:'GPS_ATTENDANCE_REQUEST',punchType,code:String(currentEmpCode),clientDate:essLocalDate(now),clientTime:now.toLocaleTimeString('en-GB'),location:{lat,lng,isMission:mission,accuracyMeters:Math.round(position.coords.accuracy||0)},cameraCaptured:true,faceMatchVerified:false,verificationStatus:'PENDING_REVIEW',createdAt:firebase.database.ServerValue.TIMESTAMP};
         if(missionId){payload.missionId=missionId;payload.missionDestination=missionRecord.destination||'';}
         const userCheck=await db.ref(accountPath(currentEmpCode)).once('value');
