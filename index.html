@@ -3729,8 +3729,8 @@ async function essLinkEmail(){const u=auth.currentUser;if(!u)return;const email=
 async function essPilotActivate(){
  const t=essEntryText,code=document.getElementById('empCode').value.trim(),error=document.getElementById('error');
  if(!/^\d+$/.test(code)||code==='2'||essEntryMode!=='activate'||essPilotActivate.busy)return;
- const token=document.getElementById('essActivationToken').value.trim(),pass=document.getElementById('empPass').value;
- if(!/^[a-f0-9]{32}$/i.test(token)){error.textContent=t('أدخل كود التفعيل الصحيح','Enter a valid activation code');return;}
+ const token=document.getElementById('essActivationToken').value.trim().replace(/-/g,''),pass=document.getElementById('empPass').value;
+ if(!/^(?:[a-f0-9]{32}|[A-HJ-KM-NP-Z2-9]{8})$/i.test(token)){error.textContent=t('أدخل كود التفعيل الصحيح','Enter a valid activation code');return;}
  const email=essEnteredEmail();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.endsWith('@ess.lactomisr.invalid')||email!==document.getElementById('essConfirmEmail').value.trim().toLowerCase()){error.textContent=t('أدخل بريداً حقيقياً وأكد مطابقته','Enter and confirm a real email');return;}
  if(pass.length<8){error.textContent=t('كلمة المرور لا تقل عن 8 أحرف','Password must contain at least 8 characters');return;}
  if(document.getElementById('essConfirmPass').value!==pass){error.textContent=t('كلمتا المرور غير متطابقتين','Passwords do not match');return;}
