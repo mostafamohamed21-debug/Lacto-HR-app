@@ -3838,7 +3838,7 @@ async function login() {
         essRenderQualifications();
         essStartSessionGuard(code,credential.user.uid);
         if (rememberMe) {localStorage.setItem('lacto_saved_code', code);localStorage.setItem(essEmailKey(code),credential.user.email);} else localStorage.removeItem(essEmailKey(code));
-        const profile=document.getElementById('profile-page-code');if(profile&&!document.getElementById('essLinkEmail')){const link=document.createElement('button');link.id='essLinkEmail';link.type='button';link.dataset.ar='ربط أو تغيير البريد الإلكتروني';link.dataset.en='Link or change email';link.textContent=essEntryText(link.dataset.ar,link.dataset.en);link.onclick=essLinkEmail;profile.after(link);}
+        const profile=document.getElementById('profile-page-code');if(profile&&!document.getElementById('essLinkEmail')){const link=document.createElement('button');link.id='essLinkEmail';link.type='button';link.dataset.ar='✉ تغيير البريد الإلكتروني';link.dataset.en='✉ Change email';link.textContent=essEntryText(link.dataset.ar,link.dataset.en);link.onclick=essLinkEmail;link.style.cssText='display:block;width:fit-content;max-width:100%;min-height:36px;margin:0.65rem auto 0;padding:0.45rem 0.8rem;border:1px solid rgba(56,189,248,0.35);border-radius:0.75rem;background:rgba(56,189,248,0.10);color:var(--text);font-family:inherit;font-size:0.78rem;font-weight:700;line-height:1.4;white-space:normal;box-shadow:none;cursor:pointer;';profile.closest('.info-grid').after(link);}
         if (!rememberMe) localStorage.removeItem('lacto_saved_code');
         localStorage.removeItem('lacto_saved_pass');
         document.getElementById('empPass').value = '';
