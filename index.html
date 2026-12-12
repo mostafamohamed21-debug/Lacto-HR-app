@@ -3475,7 +3475,7 @@ function updateContentTranslations() {
           const priorIn=punches.find(r=>r&&r.clientDate===today&&r.punchType==='IN'&&r.missionId&&r.verificationStatus!=='REJECTED');
           const match=selectedPunch==='OUT'&&priorIn?eligible.find(([id])=>id===priorIn.missionId):eligible[0];
           if(match){mission=true;missionId=match[0];missionRecord=match[1];}
-          if(selectedPunch==='OUT'&&priorIn&&!match)throw Error('MISSION_NOT_AUTHORIZED_FOR_OUT');
+          if(selectedPunch==='OUT'&&priorIn&&!match&&distance>ALLOWED_RADIUS_METERS)throw Error('MISSION_NOT_AUTHORIZED_FOR_OUT');
         }catch(e){if(e.message==='MISSION_NOT_AUTHORIZED_FOR_OUT')throw e;console.warn('Mission read',e);if(distance>ALLOWED_RADIUS_METERS)throw Error('MISSION_AUTH_CHECK_FAILED');}
         if(!mission && distance>ALLOWED_RADIUS_METERS){statusText.textContent=tr('❌ خارج نطاق الشركة (','❌ Outside company area (')+Math.round(distance)+tr(' متر)',' meters)');return;}
         statusText.textContent=tr('جاري إرسال طلب البصمة للمراجعة...','Submitting punch for review...');
