@@ -3336,7 +3336,7 @@ function updateContentTranslations() {
     // Never announce verification solely because verificationStatus says APPROVED.
     function renderLivePunchVerificationStatus(){
       const el=document.getElementById('t-checkinStatusText');
-      if(!el || !currentEmpCode || String(currentEmpCode)!=='2')return;
+      if(!el || !currentEmpCode || !auth.currentUser)return;
       const today=essLocalDate(new Date());
       const rows=Object.entries(attendanceRequestRows||{})
         .filter(([id,r])=>r && r.clientDate===today && (r.punchType==='IN'||r.punchType==='OUT'))
@@ -3418,7 +3418,6 @@ function updateContentTranslations() {
       const statusText = document.getElementById('t-checkinStatusText');
       const tr = (ar, en) => currentLang === 'en' ? en : ar;
       if (!currentEmpCode || !auth.currentUser) { essPunchBusy=false;statusText.textContent=tr('يرجى تسجيل الدخول أولاً','Please sign in first');return; }
-      if(String(currentEmpCode)!=='2'){essPunchBusy=false;statusText.textContent=tr('الاختبار متاح للكود 2 فقط','Pilot is restricted to code 2');return;}
       if(!essSelectedPunch){essPunchBusy=false;statusText.textContent=tr('اختر حضور أو انصراف من اللمبتين أولاً','Select Check In or Check Out first');return;}
       const selectedPunch=essSelectedPunch;
       // Preflight before requesting camera or GPS; server-side rules remain authoritative.
