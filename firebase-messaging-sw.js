@@ -1,7 +1,18 @@
-/* Firebase Cloud Messaging background handler; host beside index.html on HTTPS. */
+/* Firebase Cloud Messaging background handler (unified lm-hr-portal project). */
+// Activate the corrected project worker even when a previous ESS tab is open.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js');
 importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
-firebase.initializeApp({apiKey:'AIzaSyBObCeo4PM20UNYObThwdY4UaOiIhWdXa0',authDomain:'lacto-hr-system.firebaseapp.com',databaseURL:'https://lacto-hr-system-default-rtdb.firebaseio.com',projectId:'lacto-hr-system',messagingSenderId:'671259800401',appId:'1:671259800401:web:905e1a36adba52ba2d1970'});
+firebase.initializeApp({
+    apiKey: "AIzaSyA-ywy51h3TM6YF_n0bNj1D5lAMJ7uMnO4",
+    authDomain: "lm-hr-portal.firebaseapp.com",
+    databaseURL: "https://lm-hr-portal-default-rtdb.firebaseio.com",
+    projectId: "lm-hr-portal",
+    storageBucket: "lm-hr-portal.firebasestorage.app",
+    messagingSenderId: "1008702496104",
+    appId: "1:1008702496104:web:930dfe68388ef5a640cadd",
+    measurementId: "G-Z6K3VG2SJ6"
+});
 const messaging=firebase.messaging();
 messaging.onBackgroundMessage(payload=>{
   // Data-only messages need an explicit notification. FCM notification payloads
