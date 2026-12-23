@@ -3913,6 +3913,7 @@ async function login() {
 
           watchAttendanceClocks(code);
           watchApprovedPermissionBalance(code);
+          window.essPushSessionReady?.();
       } catch (err) {
         await auth.signOut().catch(() => {});
         currentUserData = null; currentEmpCode = '';
@@ -3971,6 +3972,7 @@ async function login() {
       essStopEmployeeProfile();
       if(essPilotLeaveRef){essPilotLeaveRef.off();essPilotLeaveRef=null;}essPilotLeaveRows={};
       detachAttendanceListeners();
+      await window.essPushBeforeLogout?.();
       await auth.signOut();
       currentUserData = null; currentEmpCode = '';
       localStorage.removeItem('lacto_saved_pass');
@@ -4228,17 +4230,49 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 (function(){
   const VAPID_PUBLIC_KEY = 'BNjA-1t2mxQPULJG5YGTiJiE0COHWUemN9QGguGI5rtp-Alm1l8velvUolpDZl7Q7PWbAUDweUAimvxW4m0G-DY';
   const ar=(a,e)=>typeof currentLang!=='undefined'&&currentLang==='en'?e:a;
-  const stateKey=()=> 'ess_push_device_'+(auth.currentUser?.uid||'guest');
-  const getSaved=()=>{try{return JSON.parse(localStorage.getItem(stateKey())||'null')}catch{return null}};
-  const setSaved=v=>{if(v)localStorage.setItem(stateKey(),JSON.stringify(v));else localStorage.removeItem(stateKey())};
-  let busy=false;
-  function pushMessage(s){const el=document.getElementById('essPushStatus');if(el)el.textContent=s;}
+  const stateKey=uid=>'ess_push_device_'+uid;
+  const bindingKey='ess_push_owner_v2';
+  const context=()=>{const uid=auth.currentUser?.uid,code=String(currentEmpCode||'');return uid&&/^\d+$/.test(code)?{uid,code}:null;};
+  const key=c=>c?c.uid+':'+c.code:'';
+  const prefix=c=>'push_subscriptions/'+c.code+'/'+c.uid+'/';
+  const current=c=>!!c&&key(context())===key(c);
+  function getSaved(c){
+    if(!c)return null;
+    try{const v=JSON.parse(localStorage.getItem(stateKey(c.uid))||'null');
+      return v&&typeof v.path==='string'&&v.path.startsWith(prefix(c))&&/^[a-f0-9]{40}$/.test(v.path.slice(prefix(c).length))&&typeof v.token==='string'&&v.token?v:null;
+    }catch{return null;}
+  }
+  const supported=()=>!!(window.isSecureContext&&'serviceWorker'in navigator&&'Notification'in window&&window.firebase&&typeof firebase.messaging==='function'&&firebase.messaging.isSupported());
+  let registrationPromise=null,messagingInstance=null,unsubscribeMessage=null,busy=false,operation=null,closing=false,status=null,verified='',boundToken='',cleanupNeeded='';
+  const messages={
+    signedOut:['سجّل الدخول أولاً','Please sign in first'],
+    unsupported:['المتصفح أو الجهاز لا يدعم إشعارات الهاتف','This browser or device does not support phone notifications'],
+    denied:['اسمح بالإشعارات من إعدادات المتصفح ثم حاول مرة أخرى','Allow notifications in your browser settings and try again'],
+    pending:['جارٍ ربط الجهاز…','Registering this device…'],
+    enabled:['تم ربط هذا المتصفح لاستقبال الإشعارات','This browser is registered for push notifications'],
+    disabled:['تم إيقاف الإشعارات لهذا الجهاز','Notifications disabled for this device'],
+    rules:['تعذر حفظ اشتراك الجهاز. تواصل مع الموارد البشرية','Unable to save the device subscription. Contact Human Resources'],
+    retry:['تعذر ربط الجهاز. تحقق من الاتصال وحاول مرة أخرى','Unable to register this device. Check your connection and try again'],
+    cleanup:['تعذر إيقاف الإشعارات بالكامل. حاول مرة أخرى','Unable to completely disable notifications. Please retry'],
+    session:['تم تغيير الحساب. أعد المحاولة بعد تسجيل الدخول','Account changed. Try again after signing in'],
+    unavailable:['الإشعارات غير مفعلة على هذا الجهاز','Notifications are not enabled on this device']
+  };
+  function showStatus(code){status=code;renderSwitch();}
+  function fail(code){const e=Error(code);e.essPushCode=code;throw e;}
+  function errorCode(err,fallback='retry'){
+    if(err?.essPushCode)return err.essPushCode;
+    if(/permission.denied|permission_denied/i.test(String(err?.code||'')))return 'rules';
+    if(/permission.blocked|permission.default|permission.denied/i.test(String(err?.code||'')))return 'denied';
+    return fallback;
+  }
   function renderSwitch(){
     const sw=document.getElementById('essPushEnable');if(!sw)return;
-    const on=!!getSaved() && typeof Notification!=='undefined' && Notification.permission==='granted';
-    sw.setAttribute('aria-checked',String(on));sw.disabled=busy;
+    const c=context(),saved=getSaved(c),granted=typeof Notification!=='undefined'&&Notification.permission==='granted';
+    const on=!!(saved&&granted&&verified===key(c)&&boundToken===saved.token);
+    sw.setAttribute('aria-checked',String(on));sw.disabled=busy||closing||!c;
     sw.title=ar(on?'إيقاف إشعارات الهاتف':'تفعيل إشعارات الهاتف',on?'Disable phone notifications':'Enable phone notifications');
     const label=document.getElementById('essPushLabel');if(label)label.textContent=ar('إشعارات الهاتف','Phone notifications');
+    const output=document.getElementById('essPushStatus');if(output)output.textContent=Array.isArray(status)?ar(...status):status&&messages[status]?ar(...messages[status]):'';
   }
   function ensureButton(){
     const popup=document.getElementById('notificationPopup');if(!popup||document.getElementById('essPushEnable'))return;
@@ -4246,44 +4280,155 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
     const label=document.createElement('span');label.id='essPushLabel';
     const sw=document.createElement('button');sw.id='essPushEnable';sw.type='button';sw.setAttribute('role','switch');sw.setAttribute('aria-label',ar('إشعارات الهاتف','Phone notifications'));sw.onclick=togglePush;
     row.append(label,sw);
-    const status=document.createElement('div');status.id='essPushStatus';status.className='ess-push-status';
-    popup.append(row,status);renderSwitch();
+    const output=document.createElement('div');output.id='essPushStatus';output.className='ess-push-status';output.setAttribute('role','status');output.setAttribute('aria-live','polite');
+    popup.append(row,output);renderSwitch();
   }
-  async function togglePush(){
-    if(busy)return;busy=true;renderSwitch();
+  // Firebase v8 supports passing the worker directly to getToken. Do not use the
+  // deprecated useServiceWorker method: it can only be called once, before getToken.
+  async function activeWorker(reg){
+    const expected=new URL('./firebase-messaging-sw.js',window.location.href).href;
+    for(let i=0;i<80;i++){
+      if(reg.active?.scriptURL===expected&&reg.active.state==='activated')return reg;
+      await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    fail('retry');
+  }
+  async function registration(){
+    if(!supported())fail('unsupported');
+    if(!registrationPromise){
+      registrationPromise=navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'}).then(activeWorker).catch(e=>{registrationPromise=null;throw e;});
+    }
+    return registrationPromise;
+  }
+  function messaging(){
+    if(!supported())fail('unsupported');
+    if(!messagingInstance)messagingInstance=firebase.messaging();
+    return messagingInstance;
+  }
+  function listen(){
+    if(unsubscribeMessage)return;
+    unsubscribeMessage=messaging().onMessage(payload=>{
+      const c=context(),saved=getSaved(c);
+      if(closing||!saved||verified!==key(c)||boundToken!==saved.token||Notification.permission!=='granted')return;
+      const title=payload.notification?.title||payload.data?.title||ar('إشعار جديد','New notification'),body=payload.notification?.body||payload.data?.body||'';
+      // Render as text, never inject payload HTML.
+      showStatus([title+(body?' — '+body:''),title+(body?' — '+body:'')]);
+    });
+  }
+  function stopListening(){if(unsubscribeMessage){unsubscribeMessage();unsubscribeMessage=null;}verified='';boundToken='';}
+  function assertCurrent(c){if(!current(c)||closing)fail('session');}
+  async function tokenForDevice(){const reg=await registration();return messaging().getToken({vapidKey:VAPID_PUBLIC_KEY,serviceWorkerRegistration:reg});}
+  async function revokeBrowser(){
+    if(!supported())return;
+    // On a fresh page, pass the correct registration again before deletion.
+    // Never ask for permission while disabling, even after browser permission was revoked.
+    if(Notification.permission==='granted'){
+      await tokenForDevice();
+      if(!await messaging().deleteToken())fail('cleanup');
+    }else{
+      const reg=await registration(),subscription=await reg.pushManager.getSubscription();
+      if(subscription&&!await subscription.unsubscribe())fail('cleanup');
+    }
+  }
+  function storedOwner(){
+    try{const owner=JSON.parse(localStorage.getItem(bindingKey)||'null');return owner&&typeof owner.uid==='string'&&typeof owner.token==='string'?owner:null;}catch{return null;}
+  }
+  function previousTokens(c){
+    const tokens=new Set(),owner=storedOwner();if(owner&&owner.uid!==c.uid)tokens.add(owner.token);
+    // Migrate older per-UID records without writing to any other employee's data.
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);if(!k?.startsWith('ess_push_device_')||k===stateKey(c.uid))continue;
+      try{const old=JSON.parse(localStorage.getItem(k)||'null');if(old&&typeof old.token==='string'&&old.token)tokens.add(old.token);}catch{}
+    }
+    return tokens;
+  }
+  async function enable(c,askPermission){
+    assertCurrent(c);if(!supported())fail('unsupported');
+    if(Notification.permission!=='granted'){
+      if(!askPermission||Notification.permission==='denied')fail('denied');
+      if(await Notification.requestPermission()!=='granted')fail('denied');
+    }
+    assertCurrent(c);
+    showStatus('pending');
+    const old=getSaved(c),foreignTokens=previousTokens(c);
+    let token=await tokenForDevice();assertCurrent(c);
+    // A browser token must never be reused for a different employee's subscription.
+    if(foreignTokens.has(token)){
+      if(!await messaging().deleteToken())fail('cleanup');
+      assertCurrent(c);token=await tokenForDevice();assertCurrent(c);
+      if(foreignTokens.has(token))fail('cleanup');
+    }
+    if(!token)fail('retry');
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));assertCurrent(c);
+    const id=Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40),path=prefix(c)+id;
+    if(old&&old.path!==path){await db.ref(old.path).remove();assertCurrent(c);}
+    let written=false;
     try{
-      if(!auth.currentUser||!currentEmpCode)throw Error(ar('سجّل الدخول أولاً','Please sign in first'));
-      const old=getSaved();
-      if(old){
-        // Remove the server-side subscription before deleting the local messaging token.
-        await db.ref(old.path).remove();
-        if(firebase.messaging.isSupported()){
-          try{const messaging=firebase.messaging();await messaging.deleteToken(old.token)}catch(e){console.warn('FCM token cleanup:',e)}
-        }
-        setSaved(null);
-        pushMessage(ar('تم إيقاف الإشعارات لهذا الجهاز','Notifications disabled for this device'));
-      }else{
-        if(!window.isSecureContext||!('serviceWorker'in navigator)||!('Notification'in window)||!firebase.messaging.isSupported())throw Error(ar('المتصفح لا يدعم إشعارات الويب','Web push is not supported on this browser'));
-        const permission=await Notification.requestPermission();if(permission!=='granted')throw Error(ar('لم يتم منح إذن الإشعارات','Notification permission was not granted'));
-        const registration=await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
-        const messaging=firebase.messaging();messaging.useServiceWorker(registration);
-        const token=await messaging.getToken({vapidKey:VAPID_PUBLIC_KEY,serviceWorkerRegistration:registration});
-        if(!token)throw Error(ar('لم يتم إصدار رمز الجهاز','No device token returned'));
-        const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
-        const id=Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40);
-        const path='push_subscriptions/'+String(currentEmpCode)+'/'+auth.currentUser.uid+'/'+id;
-        await db.ref(path).set({token,updatedAt:firebase.database.ServerValue.TIMESTAMP,platform:'web'});
-        setSaved({path,token});
-        messaging.onMessage(payload=>{const title=payload.notification?.title||ar('إشعار جديد','New notification');const body=payload.notification?.body||'';pushMessage(title+(body?' — '+body:''))});
-        pushMessage(ar('تم ربط هذا المتصفح لاستقبال الإشعارات','This browser is registered for push notifications'));
-      }
-    }catch(err){console.warn('ESS push:',err);pushMessage(err.message||String(err))}
-    finally{busy=false;renderSwitch()}
+      assertCurrent(c);await db.ref(path).set({token,updatedAt:firebase.database.ServerValue.TIMESTAMP,platform:'web'});written=true;
+      assertCurrent(c);
+      localStorage.setItem(stateKey(c.uid),JSON.stringify({path,token}));
+      localStorage.setItem(bindingKey,JSON.stringify({uid:c.uid,token}));
+      verified=key(c);boundToken=token;listen();cleanupNeeded='';showStatus('enabled');
+    }catch(e){
+      if(written&&current(c))try{await db.ref(path).remove();}catch(_){}
+      if(current(c)&&written){try{if(old)localStorage.setItem(stateKey(c.uid),JSON.stringify(old));else localStorage.removeItem(stateKey(c.uid));}catch(_){}}
+      stopListening();throw e;
+    }
   }
+  async function disable(c,{logout=false}={}){
+    const old=getSaved(c);if(!old){stopListening();return;}
+    if(!current(c))fail('session');
+    // Revoke server delivery even if FCM cleanup later fails.
+    cleanupNeeded=key(c);await db.ref(old.path).remove();
+    if(!current(c))fail('session');
+    stopListening();
+    const owner=storedOwner();
+    // Never invalidate a token now bound to some other account on this browser.
+    if(!owner||owner.uid===c.uid)await revokeBrowser();
+    localStorage.removeItem(stateKey(c.uid));
+    if(owner?.uid===c.uid)localStorage.removeItem(bindingKey);
+    cleanupNeeded='';if(!logout)showStatus('disabled');
+  }
+  function run(c,fn,fallback='retry'){
+    if(busy||closing||!c)return Promise.resolve();
+    busy=true;renderSwitch();
+    const task=Promise.resolve().then(fn).catch(err=>{
+      console.warn('ESS push:',err?.code||err?.essPushCode||'operation failed');
+      if(current(c)&&!closing)showStatus(errorCode(err,fallback));
+    }).finally(()=>{busy=false;operation=null;renderSwitch();});
+    operation=task;return task;
+  }
+  function togglePush(){
+    if(busy||closing)return;
+    const c=context();if(!c){showStatus('signedOut');return;}
+    const saved=getSaved(c);
+    // Only a confirmed subscription is on. Previously saved but unverified
+    // subscriptions can be repaired on the next explicit activation.
+    const enabled=saved&&verified===key(c)&&boundToken===saved.token;
+    return enabled||cleanupNeeded===key(c)||saved&&typeof Notification!=='undefined'&&Notification.permission!=='granted'
+      ?run(c,()=>disable(c),'cleanup'):run(c,()=>enable(c,true));
+  }
+  // Login rebinds an existing opt-in only; initial permission requires a click.
+  window.essPushSessionReady=function(){
+    closing=false;status=null;cleanupNeeded='';stopListening();renderSwitch();
+    const c=context();if(!c||!getSaved(c))return;
+    if(!supported()||Notification.permission!=='granted'){showStatus(supported()?'denied':'unsupported');return;}
+    return run(c,()=>enable(c,false));
+  };
+  // Explicit logout also removes the device subscription. Bound the wait so a
+  // disconnected notification service never prevents the employee signing out.
+  window.essPushBeforeLogout=async function(){
+    const c=context();closing=true;stopListening();renderSwitch();if(!c)return;
+    const cleanup=async()=>{if(operation)await operation;if(!current(c))return;await disable(c,{logout:true});};
+    let timer;
+    try{await Promise.race([cleanup(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),3500);})]);}
+    catch(e){console.warn('ESS push logout cleanup:',e?.code||'cleanup incomplete');}
+    finally{clearTimeout(timer);}
+  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureButton);else ensureButton();
-  auth.onAuthStateChanged(()=>setTimeout(renderSwitch,0));
+  auth.onAuthStateChanged(()=>{if(!auth.currentUser){stopListening();status=null;}setTimeout(renderSwitch,0);});
   window.addEventListener('languagechange',renderSwitch);
-
+  window.addEventListener('storage',event=>{if(event.key===bindingKey||event.key===stateKey(context()?.uid)){const owner=storedOwner();if(owner&&owner.uid!==context()?.uid){stopListening();status='unavailable';}renderSwitch();}});
 })();
 </script>
 <script src="./lacto-connect.js"></script>
