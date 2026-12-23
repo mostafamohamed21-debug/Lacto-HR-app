@@ -4228,7 +4228,11 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js"></script>
 <script>
 (function(){
-  const VAPID_PUBLIC_KEY = 'BNjA-1t2mxQPULJG5YGTiJiE0COHWUemN9QGguGI5rtp-Alm1l8velvUolpDZl7Q7PWbAUDweUAimvxW4m0G-DY';
+  // The old VAPID pair belonged to lacto-hr-system. Only accept the public
+  // Web Push certificate for the unified lm-hr-portal project.
+  const VAPID_PUBLIC_KEY = '';
+  const PUSH_PROJECT='lm-hr-portal';
+  const WORKER_PATH='./firebase-messaging-sw.js?v=20261223-unified-fcm-v2';
   const ar=(a,e)=>typeof currentLang!=='undefined'&&currentLang==='en'?e:a;
   const stateKey=uid=>'ess_push_device_'+uid;
   const bindingKey='ess_push_owner_v2';
@@ -4252,18 +4256,54 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
     enabled:['تم ربط هذا المتصفح لاستقبال الإشعارات','This browser is registered for push notifications'],
     disabled:['تم إيقاف الإشعارات لهذا الجهاز','Notifications disabled for this device'],
     rules:['تعذر حفظ اشتراك الجهاز. تواصل مع الموارد البشرية','Unable to save the device subscription. Contact Human Resources'],
-    retry:['تعذر ربط الجهاز. تحقق من الاتصال وحاول مرة أخرى','Unable to register this device. Check your connection and try again'],
+    retry:['تعذر إتمام ربط الجهاز','Unable to complete device registration'],
+    config:['إعداد مفتاح Web Push للمشروع الحالي غير مكتمل. تواصل مع الموارد البشرية','The current project Web Push key is not configured. Contact Human Resources'],
+    workerRegister:['تعذر تسجيل خدمة إشعارات المتصفح','Unable to register the notification service worker'],
+    workerActivation:['لم يكتمل تشغيل خدمة الإشعارات الجديدة. أغلق التطبيق وافتحه ثم أعد المحاولة','The new notification service did not activate. Close and reopen the app, then retry'],
+    subscription:['تعذر تحديث اشتراك إشعارات المتصفح القديم','Unable to update the previous browser push subscription'],
+    token:['تعذر الحصول على رمز الإشعارات من Firebase. تواصل مع الموارد البشرية إذا تكرر الخطأ','Firebase could not issue a device token. Contact Human Resources if this persists'],
+    storage:['تعذر حفظ تفضيل الإشعارات على الجهاز','Unable to save notification preferences on the device'],
+    dbWrite:['تعذر تسجيل اشتراك الجهاز في قاعدة البيانات','Unable to save the device subscription in the database'],
     cleanup:['تعذر إيقاف الإشعارات بالكامل. حاول مرة أخرى','Unable to completely disable notifications. Please retry'],
     session:['تم تغيير الحساب. أعد المحاولة بعد تسجيل الدخول','Account changed. Try again after signing in'],
     unavailable:['الإشعارات غير مفعلة على هذا الجهاز','Notifications are not enabled on this device']
   };
   function showStatus(code){status=code;renderSwitch();}
   function fail(code){const e=Error(code);e.essPushCode=code;throw e;}
-  function errorCode(err,fallback='retry'){
-    if(err?.essPushCode)return err.essPushCode;
-    if(/permission.denied|permission_denied/i.test(String(err?.code||'')))return 'rules';
-    if(/permission.blocked|permission.default|permission.denied/i.test(String(err?.code||'')))return 'denied';
-    return fallback;
+  const stageIDs={config:'PUSH-CONFIG',workerRegister:'PUSH-SW-REGISTER',workerActivation:'PUSH-SW-ACTIVATE',subscription:'PUSH-SUBSCRIPTION',token:'PUSH-FCM-TOKEN',denied:'PUSH-PERMISSION',rules:'PUSH-DB-RULES',dbWrite:'PUSH-DB-WRITE',storage:'PUSH-LOCAL-STORAGE',cleanup:'PUSH-CLEANUP',session:'PUSH-SESSION',unsupported:'PUSH-UNSUPPORTED',retry:'PUSH-OTHER',signedOut:'PUSH-AUTH'};
+  // Never display arbitrary SDK error messages: they can contain identifiers,
+  // endpoints or credentials. Expose only standardized error codes.
+  function safeCode(err){
+    const c=String(err?.code||'');
+    if(['SecurityError','NotAllowedError','NotSupportedError','AbortError','InvalidStateError','NetworkError','QuotaExceededError','TypeError'].includes(c))return c;
+    if(/^(messaging|installations|app)\/[a-z0-9-]{1,64}$/i.test(c))return c;
+    if(/^(permission_denied|network_error|disconnected|unavailable)$/i.test(c))return c.toUpperCase();
+    const n=String(err?.name||'');
+    return ['SecurityError','NotAllowedError','NotSupportedError','AbortError','InvalidStateError','NetworkError','QuotaExceededError','TypeError'].includes(n)?n:'';
+  }
+  function diagnostic(err,fallback='retry'){
+    const c=safeCode(err),stage=err?.essPushCode||err?.essPushStage||fallback;
+    let kind=stageIDs[stage]?stage:fallback;
+    if(kind==='dbWrite'&&c==='PERMISSION_DENIED')kind='rules';
+    if(kind==='token'&&/^messaging\/permission-(blocked|default|denied)$/.test(c))kind='denied';
+    const detail=stageIDs[kind]||stageIDs.retry;
+    const message=messages[kind]||messages.retry;
+    return {kind,code:c,id:detail,text:message.map(t=>t+' · '+detail+(c?' / '+c:''))};
+  }
+  async function step(stage,fn){
+    try{return await fn();}catch(err){
+      if(err?.essPushCode||err?.essPushStage)throw err;
+      const e=Error(stage);e.essPushStage=stage;
+      // Only preserve the sanitized identifier, not the SDK message or payload.
+      e.code=safeCode(err);if(!e.code&&['TypeError','SecurityError','NotAllowedError'].includes(err?.name))e.name=err.name;
+      throw e;
+    }
+  }
+  function vapidBytes(){
+    if(firebase.app().options.projectId!==PUSH_PROJECT||!VAPID_PUBLIC_KEY)fail('config');
+    try{const raw=atob(VAPID_PUBLIC_KEY.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-VAPID_PUBLIC_KEY.length%4)%4));
+      const bytes=Uint8Array.from(raw,x=>x.charCodeAt(0));if(bytes.length!==65||bytes[0]!==4)fail('config');return bytes;
+    }catch(_){fail('config');}
   }
   function renderSwitch(){
     const sw=document.getElementById('essPushEnable');if(!sw)return;
@@ -4286,17 +4326,22 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   // Firebase v8 supports passing the worker directly to getToken. Do not use the
   // deprecated useServiceWorker method: it can only be called once, before getToken.
   async function activeWorker(reg){
-    const expected=new URL('./firebase-messaging-sw.js',window.location.href).href;
+    const expected=new URL(WORKER_PATH,window.location.href).href;
     for(let i=0;i<80;i++){
       if(reg.active?.scriptURL===expected&&reg.active.state==='activated')return reg;
       await new Promise(resolve=>setTimeout(resolve,150));
     }
-    fail('retry');
+    fail('workerActivation');
   }
   async function registration(){
     if(!supported())fail('unsupported');
+    if(registrationPromise){
+      const existing=await registrationPromise;
+      if(existing.active?.scriptURL===new URL(WORKER_PATH,window.location.href).href&&existing.active.state==='activated')return existing;
+      registrationPromise=null;
+    }
     if(!registrationPromise){
-      registrationPromise=navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'}).then(activeWorker).catch(e=>{registrationPromise=null;throw e;});
+      registrationPromise=step('workerRegister',()=>navigator.serviceWorker.register(WORKER_PATH,{scope:'./',updateViaCache:'none'})).then(activeWorker).catch(e=>{registrationPromise=null;throw e;});
     }
     return registrationPromise;
   }
@@ -4317,14 +4362,27 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   }
   function stopListening(){if(unsubscribeMessage){unsubscribeMessage();unsubscribeMessage=null;}verified='';boundToken='';}
   function assertCurrent(c){if(!current(c)||closing)fail('session');}
-  async function tokenForDevice(){const reg=await registration();return messaging().getToken({vapidKey:VAPID_PUBLIC_KEY,serviceWorkerRegistration:reg});}
+  async function tokenForDevice(){
+    const expected=vapidBytes(),reg=await registration();
+    // An existing browser subscription was created with the retired project's
+    // VAPID key. Only unsubscribe from THIS registration if its key differs.
+    await step('subscription',async()=>{
+      const old=await reg.pushManager.getSubscription(),raw=old?.options?.applicationServerKey;
+      if(old&&raw){
+        const actual=new Uint8Array(raw),same=actual.length===expected.length&&actual.every((v,i)=>v===expected[i]);
+        if(!same&&!await old.unsubscribe())fail('subscription');
+      }
+    });
+    const token=await step('token',()=>messaging().getToken({vapidKey:VAPID_PUBLIC_KEY,serviceWorkerRegistration:reg}));
+    if(!token)fail('token');return token;
+  }
   async function revokeBrowser(){
     if(!supported())return;
     // On a fresh page, pass the correct registration again before deletion.
     // Never ask for permission while disabling, even after browser permission was revoked.
-    if(Notification.permission==='granted'){
+    if(Notification.permission==='granted'&&VAPID_PUBLIC_KEY){
       await tokenForDevice();
-      if(!await messaging().deleteToken())fail('cleanup');
+      if(!await step('cleanup',()=>messaging().deleteToken()))fail('cleanup');
     }else{
       const reg=await registration(),subscription=await reg.pushManager.getSubscription();
       if(subscription&&!await subscription.unsubscribe())fail('cleanup');
@@ -4344,30 +4402,33 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
   }
   async function enable(c,askPermission){
     assertCurrent(c);if(!supported())fail('unsupported');
+    vapidBytes();
     if(Notification.permission!=='granted'){
       if(!askPermission||Notification.permission==='denied')fail('denied');
-      if(await Notification.requestPermission()!=='granted')fail('denied');
+      if(await step('denied',()=>Notification.requestPermission())!=='granted')fail('denied');
     }
     assertCurrent(c);
     showStatus('pending');
-    const old=getSaved(c),foreignTokens=previousTokens(c);
+    const old=getSaved(c),foreignTokens=await step('storage',()=>previousTokens(c));
     let token=await tokenForDevice();assertCurrent(c);
     // A browser token must never be reused for a different employee's subscription.
     if(foreignTokens.has(token)){
-      if(!await messaging().deleteToken())fail('cleanup');
+      if(!await step('cleanup',()=>messaging().deleteToken()))fail('cleanup');
       assertCurrent(c);token=await tokenForDevice();assertCurrent(c);
       if(foreignTokens.has(token))fail('cleanup');
     }
-    if(!token)fail('retry');
-    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));assertCurrent(c);
+    const bytes=await step('storage',()=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));assertCurrent(c);
     const id=Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40),path=prefix(c)+id;
-    if(old&&old.path!==path){await db.ref(old.path).remove();assertCurrent(c);}
+    if(old&&old.path!==path){await step('dbWrite',()=>db.ref(old.path).remove());assertCurrent(c);}
     let written=false;
     try{
-      assertCurrent(c);await db.ref(path).set({token,updatedAt:firebase.database.ServerValue.TIMESTAMP,platform:'web'});written=true;
+      assertCurrent(c);await step('dbWrite',()=>db.ref(path).set({token,updatedAt:firebase.database.ServerValue.TIMESTAMP,platform:'web'}));written=true;
       assertCurrent(c);
-      localStorage.setItem(stateKey(c.uid),JSON.stringify({path,token}));
-      localStorage.setItem(bindingKey,JSON.stringify({uid:c.uid,token}));
+      await step('storage',()=>{
+        localStorage.setItem(stateKey(c.uid),JSON.stringify({path,token}));
+        localStorage.setItem(bindingKey,JSON.stringify({uid:c.uid,token}));
+      });
+      assertCurrent(c);
       verified=key(c);boundToken=token;listen();cleanupNeeded='';showStatus('enabled');
     }catch(e){
       if(written&&current(c))try{await db.ref(path).remove();}catch(_){}
@@ -4379,7 +4440,7 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
     const old=getSaved(c);if(!old){stopListening();return;}
     if(!current(c))fail('session');
     // Revoke server delivery even if FCM cleanup later fails.
-    cleanupNeeded=key(c);await db.ref(old.path).remove();
+    cleanupNeeded=key(c);await step('dbWrite',()=>db.ref(old.path).remove());
     if(!current(c))fail('session');
     stopListening();
     const owner=storedOwner();
@@ -4393,8 +4454,8 @@ function lmSaveContact(){const name=document.getElementById('userName').textCont
     if(busy||closing||!c)return Promise.resolve();
     busy=true;renderSwitch();
     const task=Promise.resolve().then(fn).catch(err=>{
-      console.warn('ESS push:',err?.code||err?.essPushCode||'operation failed');
-      if(current(c)&&!closing)showStatus(errorCode(err,fallback));
+      const d=diagnostic(err,fallback);console.warn('ESS push:',d.id,d.code);
+      if(current(c)&&!closing)showStatus(d.text);
     }).finally(()=>{busy=false;operation=null;renderSwitch();});
     operation=task;return task;
   }
