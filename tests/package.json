@@ -1,0 +1,6 @@
+{
+  "name": "fekra-ess-native-brand-tests",
+  "private": true,
+  "scripts": {"test": "node native-brand.test.cjs"},
+  "devDependencies": {"linkedom": "0.18.12"}
+}
