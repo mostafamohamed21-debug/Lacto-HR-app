@@ -4574,4 +4574,4 @@ let retryAt=0;
 function bind(){const user=firebase.auth().currentUser;const code=typeof currentEmpCode!=='undefined'?String(currentEmpCode||'').trim():'';const next=user&&code?user.uid+':'+code:'';if(next===key&&(ref||!next||Date.now()<retryAt))return;if(ref)ref.off();ref=null;key=next;rows={};render();if(!next)return;retryAt=0;const active=firebase.database().ref('security_visits/'+code);ref=active;active.on('value',snap=>{if(ref!==active)return;rows=snap.val()||{};render();},error=>{if(ref!==active)return;console.error('ESS visits read failed',error.code,error.message);active.off();ref=null;retryAt=Date.now()+15000;rows={};render();});}
 window.essBindSecurityVisits=bind;
 firebase.auth().onAuthStateChanged(bind);setInterval(bind,1000);
-})();</script></body></html>
+})();</script><script src="./fekra-native-brand.js"></script></body></html>
