@@ -1,6 +1,23 @@
 /* Firebase Cloud Messaging background handler (unified lm-hr-portal project). */
 // Activate the corrected project worker even when a previous ESS tab is open.
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+// Register before Firebase so its default click handler cannot swallow ESS clicks.
+async function openEss(clients,target){
+  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const win of windows){
+    const url=new URL(win.url);
+    const dest=new URL(target);
+    if(url.origin===dest.origin&&(url.pathname===dest.pathname||url.pathname===dest.pathname.replace(/index\.html$/,''))){
+      try{return await win.focus();}catch(_){break;}
+    }
+  }
+  return clients.openWindow(target);
+}
+self.addEventListener('notificationclick',event=>{
+  event.stopImmediatePropagation();
+  event.notification.close();
+  event.waitUntil(openEss(self.clients,new URL('./index.html',self.registration.scope).href));
+});
 importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js');
 importScripts('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
 firebase.initializeApp({
@@ -21,7 +38,4 @@ messaging.onBackgroundMessage(payload=>{
   const data=payload.data||{};
   return self.registration.showNotification(data.title||'Lacto Misr HR',{body:data.body||'',icon:'./logo.png',tag:data.tag||'ess-message',data:{url:'./index.html'}});
 });
-self.addEventListener('notificationclick',event=>{
-  event.notification.close();
-  event.waitUntil(clients.openWindow(new URL('./index.html',self.registration.scope).href));
-});
+
