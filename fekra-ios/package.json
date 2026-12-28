@@ -1,0 +1,22 @@
+{
+  "name": "fekra-ios",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/capture.cjs tests/device.cjs tests/gate.cjs tests/qr.cjs tests/ui.cjs",
+    "verify": "node tools/verify-web.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3",
+    "@capacitor/ios": "7.4.3",
+    "@capacitor/camera": "^7.0.0",
+    "@capacitor/geolocation": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3",
+    "@capacitor/assets": "^3.0.0"
+  }
+}

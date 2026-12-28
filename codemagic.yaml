@@ -1,0 +1,33 @@
+workflows:
+  fekra-ios-simulator:
+    name: FEKRA iOS - unsigned simulator
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install locked dependencies and run isolated tests
+        script: |
+          cd fekra-ios
+          npm ci
+          npm test
+          npm run verify
+      - name: Generate native iOS project, approved artwork and permissions
+        script: |
+          cd fekra-ios
+          npx cap add ios
+          python3 tools/prepare-ios.py
+          npx capacitor-assets generate --ios --iconBackgroundColor "#111827" --iconBackgroundColorDark "#111827" --splashBackgroundColor "#111827" --splashBackgroundColorDark "#111827"
+          npx cap sync ios
+      - name: Compile unsigned simulator app
+        script: |
+          set -o pipefail
+          cd fekra-ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/simulator CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          test -d build/simulator/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent build/simulator/Build/Products/Debug-iphonesimulator/App.app build/artifacts/FEKRA-iOS-Simulator.zip
+    artifacts:
+      - fekra-ios/build/artifacts/FEKRA-iOS-Simulator.zip
