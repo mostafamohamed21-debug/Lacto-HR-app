@@ -31,3 +31,51 @@ workflows:
           ditto -c -k --sequesterRsrc --keepParent build/simulator/Build/Products/Debug-iphonesimulator/App.app build/artifacts/FEKRA-iOS-Simulator.zip
     artifacts:
       - fekra-ios/build/artifacts/FEKRA-iOS-Simulator.zip
+
+  fekra-ios-device:
+    name: FEKRA iOS - unsigned device IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install locked dependencies and run isolated tests
+        script: |
+          set -e
+          cd fekra-ios
+          npm ci
+          npm test
+          npm run verify
+      - name: Generate native iOS project, approved artwork and permissions
+        script: |
+          set -e
+          cd fekra-ios
+          npx cap add ios
+          python3 tools/prepare-ios.py
+          npx capacitor-assets generate --ios --iconBackgroundColor "#111827" --iconBackgroundColorDark "#111827" --splashBackgroundColor "#111827" --splashBackgroundColorDark "#111827"
+          npx cap sync ios
+      - name: Compile unsigned ARM64 iPhone app
+        script: |
+          set -eo pipefail
+          cd fekra-ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device IPHONEOS_DEPLOYMENT_TARGET=15.0 ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          APP="build/device/Build/Products/Release-iphoneos/App.app"
+          test -f "$APP/App"
+          xcrun lipo -verify_arch arm64 "$APP/App"
+          xcrun vtool -show-build "$APP/App"
+      - name: Package unsigned device IPA for local test signing
+        script: |
+          set -eo pipefail
+          cd fekra-ios
+          APP="build/device/Build/Products/Release-iphoneos/App.app"
+          test -f "$APP/App"
+          mkdir -p build/device-package/Payload build/artifacts
+          ditto "$APP" build/device-package/Payload/App.app
+          ditto -c -k --keepParent build/device-package/Payload build/artifacts/FEKRA-iOS-Device-Unsigned.ipa
+          unzip -tq build/artifacts/FEKRA-iOS-Device-Unsigned.ipa
+          unzip -Z1 build/artifacts/FEKRA-iOS-Device-Unsigned.ipa | grep -x 'Payload/App.app/App' >/dev/null
+          echo "Unsigned device IPA ready for local test signing; not installable before signing."
+    artifacts:
+      - fekra-ios/build/artifacts/FEKRA-iOS-Device-Unsigned.ipa
