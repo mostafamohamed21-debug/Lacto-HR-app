@@ -79,3 +79,82 @@ workflows:
           echo "Unsigned device IPA ready for local test signing; not installable before signing."
     artifacts:
       - fekra-ios/build/artifacts/FEKRA-iOS-Device-Unsigned.ipa
+
+  fekra-ios-smoke:
+    name: FEKRA iOS - simulator launch and screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install locked dependencies and run isolated tests
+        script: |
+          cd fekra-ios
+          npm ci
+          npm test
+          npm run verify
+      - name: Generate native iOS project, approved artwork and permissions
+        script: |
+          cd fekra-ios
+          npx cap add ios
+          python3 tools/prepare-ios.py
+          npx capacitor-assets generate --ios --iconBackgroundColor "#111827" --iconBackgroundColorDark "#111827" --splashBackgroundColor "#111827" --splashBackgroundColorDark "#111827"
+          npx cap sync ios
+      - name: Compile unsigned simulator app
+        script: |
+          set -eo pipefail
+          cd fekra-ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/simulator IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          test -d build/simulator/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent build/simulator/Build/Products/Debug-iphonesimulator/App.app build/artifacts/FEKRA-iOS-Simulator.zip
+      - name: Launch FEKRA on a clean iPhone simulator
+        script: |
+          set -eo pipefail
+          cd fekra-ios
+          mkdir -p build/artifacts
+          APP="build/simulator/Build/Products/Debug-iphonesimulator/App.app"
+          test -f "$APP/App"
+          xcrun simctl list devices available -j > build/simulator-devices.json
+          UDID="$(python3 - <<'PY'
+          import json, re
+          with open('build/simulator-devices.json') as stream:
+              devices = json.load(stream)['devices']
+          phones = []
+          for runtime, entries in devices.items():
+              match = re.search(r'\.iOS-([0-9-]+)$', runtime)
+              if not match:
+                  continue
+              version = tuple(map(int, match.group(1).split('-')))
+              for device in entries:
+                  if device.get('isAvailable') and device.get('name','').startswith('iPhone'):
+                      phones.append((version, device['state'] == 'Booted', device['name'], device['udid']))
+          if not phones:
+              raise SystemExit('No available iPhone simulator found on this build machine')
+          print(max(phones)[-1])
+          PY
+          )"
+          echo "Selected iPhone simulator: $UDID"
+          export UDID
+          if ! xcrun simctl list devices booted | grep -F "$UDID" >/dev/null; then
+            xcrun simctl boot "$UDID"
+          fi
+          xcrun simctl bootstatus "$UDID" -b
+          # Remove any earlier test installation: no login or production data.
+          xcrun simctl uninstall "$UDID" com.fekra.hr.ess 2>/dev/null || true
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.fekra.hr.ess
+          sleep 3
+          xcrun simctl io "$UDID" screenshot build/artifacts/FEKRA-iOS-startup.png
+          sleep 12
+          xcrun simctl io "$UDID" screenshot build/artifacts/FEKRA-iOS-company-gate.png
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "App" AND (messageType == error OR messageType == fault)' > build/artifacts/FEKRA-iOS-runtime-errors.txt 2>/dev/null || true
+          test -s build/artifacts/FEKRA-iOS-company-gate.png
+          echo "Simulator launch requested and screenshots captured; inspect images to confirm UI."
+    artifacts:
+      - fekra-ios/build/artifacts/FEKRA-iOS-Simulator.zip
+      - fekra-ios/build/artifacts/FEKRA-iOS-startup.png
+      - fekra-ios/build/artifacts/FEKRA-iOS-company-gate.png
+      - fekra-ios/build/artifacts/FEKRA-iOS-runtime-errors.txt
