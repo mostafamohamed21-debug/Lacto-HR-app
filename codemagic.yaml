@@ -23,9 +23,9 @@ workflows:
           npx cap sync ios
       - name: Compile unsigned simulator app
         script: |
-          set -o pipefail
+          set -eo pipefail
           cd fekra-ios
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/simulator CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/simulator IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           test -d build/simulator/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p build/artifacts
           ditto -c -k --sequesterRsrc --keepParent build/simulator/Build/Products/Debug-iphonesimulator/App.app build/artifacts/FEKRA-iOS-Simulator.zip
