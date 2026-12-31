@@ -2,16 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LM HR - Lacto HR Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FEKRA | فكرة</title>
 
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json?v=20261231">
+  <meta name="theme-color" content="#111827">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="LM HR">
-  <link rel="apple-touch-icon" href="logo.png">
-  <link rel="icon" type="image/png" href="logo.png">
+  <meta name="apple-mobile-web-app-title" content="FEKRA">
+  <link rel="apple-touch-icon" href="fekra-pwa-192.png">
+  <link rel="icon" type="image/png" href="fekra-pwa-192.png">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -23,6 +23,8 @@
 
  <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&family=Great+Vibes&family=Share+Tech+Mono&display=swap');
+
+    #fekra-ess-dhikr-strip[hidden],#fekra-ess-dhikr-setting[hidden]{display:none!important}
 
     /* ضمان صارم وقاطع لعدم ظهور أي صفحة مخفية تحت أي ظرف */
     .hidden {
@@ -926,6 +928,7 @@
         </div>
       </div>
     </div>
+    <section id="fekra-ess-dhikr-strip" hidden tabindex="0" aria-label="شريط الأذكار"><span id="fekra-ess-dhikr-text" lang="ar" dir="rtl"></span></section>
   </div>
 
   <div class="container">
@@ -1120,32 +1123,30 @@
 #view-id-card .r2-profile-info{min-width:0;flex:1}
 #view-id-card .r2-profile-info h3{font-family:Cairo,Arial,sans-serif;font-size:clamp(13px,3.8vw,18px);line-height:1.4;color:#153c73;margin:0;overflow-wrap:anywhere}
 #view-id-card .r2-profile-info p{font-family:Cairo,Arial,sans-serif;font-size:clamp(10px,3vw,13px);color:#486d93;margin:6px 0 0}
-#view-id-card .r2-front-bottom{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:7px;align-items:center;border-top:1px solid #cbdff1;padding-top:7px}
+#view-id-card .r2-front-bottom{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:7px;align-items:center;border-top:1px solid #cbdff1;padding-top:7px}
 #view-id-card .r2-contacts{display:grid;gap:4px;font-size:clamp(10px,2.7vw,12px);overflow-wrap:anywhere;min-width:0}
 #view-id-card .r2-contacts a{color:#15549a;text-decoration:none}
 #view-id-card .r2-factory{height:clamp(95px,28vw,150px);width:100%;object-fit:cover;object-position:center 27%;display:block}
 #view-id-card .r2-back-info{padding:10px 13px 12px;display:grid;gap:5px;font-size:clamp(11px,3.1vw,14px);line-height:1.55;overflow-wrap:anywhere}
 #view-id-card .r2-back-info strong{color:#14518e;font-size:14px}
 #view-id-card .r2-back-info a{color:#15549a}
-#view-id-card .r2-actions{display:grid;gap:10px;margin-top:18px}
-#view-id-card .r2-actions button{width:100%;border:0;border-radius:15px;background:linear-gradient(125deg,#1459ad,#3194ed);color:white;padding:15px 10px;font-size:16px;font-weight:800;cursor:pointer}
-#view-id-card .r2-actions .r2-save{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#view-id-card .r2-actions .r2-save button{font-size:13px;background:#1a426f}
+#view-id-card #r2ShareStatus[hidden]{display:none!important}
+#view-id-card #r2ShareStatus{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;overflow-wrap:anywhere}
 #view-id-card #r2-qr-panel{display:flex;flex-direction:column;align-items:center;text-align:center;background:#fff;color:#153f72;border-radius:10px;padding:4px;min-width:0;align-self:center;box-shadow:0 4px 15px #0c325b18}
 #view-id-card #r2-qr-panel.r2-open{display:flex}
 #view-id-card #qrcode{display:flex;justify-content:center;margin:2px auto}
-#view-id-card #qrcode img,#view-id-card #qrcode canvas{width:70px!important;height:70px!important;max-width:100%}
-@media(max-width:380px){#view-id-card .r2-avatar{width:78px;height:100px}#view-id-card .r2-profile{gap:9px}#view-id-card .r2-actions .r2-save{grid-template-columns:1fr}}
+#view-id-card #qrcode img,#view-id-card #qrcode canvas{width:86px!important;height:86px!important;max-width:100%}
+@media(max-width:380px){#view-id-card .r2-avatar{width:78px;height:100px}#view-id-card .r2-profile{gap:9px}}
 </style>
       <div class="r2-stack" id="r2-card-capture">
         <section id="myCardToDownload" class="r2-face r2-front" aria-label="Card front">
           <div class="r2-head"><span>LACTO MISR S.A.E</span><img class="r2-logo" src="logo.png" alt="Lacto Misr" onerror="this.style.display='none'"></div>
           <div class="r2-profile"><img id="r2EmployeePhoto" class="r2-avatar" src="logo.png" alt="Employee portrait"><div class="r2-profile-info"><h3 id="userName">—</h3><p id="userJob">—</p></div></div>
-          <div class="r2-front-bottom"><div class="r2-contacts"><div>☎ <a id="r2PhoneLink" href="#"><span id="cardPhone">—</span></a></div><div>✉ <a id="r2EmailLink" href="#"><span id="cardEmail">—</span></a></div></div><div id="r2-qr-panel"><div id="qrcode" aria-label="Contact QR"></div></div></div>
+          <div class="r2-front-bottom"><div class="r2-contacts"><div>☎ <a id="r2PhoneLink" href="#"><span id="cardPhone">—</span></a></div><div>✉ <a id="r2EmailLink" href="#"><span id="cardEmail">—</span></a></div></div><div id="r2-qr-panel"><div id="qrcode" aria-label="QR لتحميل صورة كارت التواصل؛ متاح لكل من يحمل الرمز / Public contact-card image for anyone with the QR"></div></div></div>
         </section>
         <section id="lmCardBack" class="r2-face" aria-label="Card back"><img class="r2-factory" src="factory_reference.jpg" alt="Lacto Misr factory"><div class="r2-back-info"><strong>LACTO MISR S.A.E</strong><div>🌐 <a href="https://www.lactomisr.com" target="_blank" rel="noopener">www.lactomisr.com</a></div><div>📍 Industrial Zone H6 No. 131, 10th of Ramadan, Egypt</div><div>☎ Tel: (+2055) 44 11 776 - 777</div><div>📠 Fax: (+2055) 44 11 774</div></div></section>
       </div>
-      <p style="font-size:11px;color:#9ca3af;text-align:center" data-ar="بطاقة تواصل عامة وليست إثبات هوية رسميًا" data-en="Public contact card, not an official identity document">بطاقة تواصل عامة وليست إثبات هوية رسميًا</p>
+      <div id="r2ShareStatus" role="status" aria-live="polite" hidden></div>
     </div>
 
     <!-- 4. Services View -->
@@ -1714,6 +1715,14 @@
             <span style="font-size: 0.72rem; color: var(--muted);" data-ar="تغيير واجهة السيستم (عربي / إنجليزي)" data-en="Switch interface language">تغيير واجهة السيستم (عربي / إنجليزي)</span>
           </div>
           <button onclick="selectLanguage(currentLang === 'ar' ? 'en' : 'ar')" class="btn-success" style="width: auto; padding: 0.5rem 1rem; font-size: 0.8rem; margin:0;" data-ar="تغيير اللغة" data-en="Change">تغيير اللغة</button>
+        </div>
+
+        <div id="fekra-ess-dhikr-setting" hidden style="background:rgba(15,23,42,.6);border:1px solid var(--border-color);border-radius:1rem;padding:.9rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div style="display:flex;flex-direction:column;text-align:start">
+            <span style="font-size:.9rem;font-weight:700;color:var(--text)" data-ar="شريط الأذكار" data-en="Remembrance strip">شريط الأذكار</span>
+            <span style="font-size:.72rem;color:var(--muted)" data-ar="إظهار أو إخفاء شريط الأذكار" data-en="Show or hide the remembrance strip">إظهار أو إخفاء شريط الأذكار</span>
+          </div>
+          <button type="button" id="fekra-ess-dhikr-toggle" role="switch" aria-checked="true" aria-label="شريط الأذكار" class="btn-success" style="width:auto;min-width:64px;padding:.5rem 1rem;font-size:.8rem;margin:0"></button>
         </div>
 
         <!-- خيار الوضع الفاتح والغامق (Dark / Light Mode) -->
@@ -2615,7 +2624,7 @@
       });
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    function startCompanyIntro() {
       // Failsafe: always reveal the login UI even if the intro animation/CDN fails.
       const intro = document.getElementById('intro-screen');
       const dismissIntro = () => { if (intro) { intro.classList.add('fade-out'); intro.style.pointerEvents = 'none'; } };
@@ -2633,6 +2642,10 @@
         document.removeEventListener('touchstart', silentResume);
       };
       document.addEventListener('click', silentResume); document.addEventListener('touchstart', silentResume);
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.fekraCompanyGateActive) window.addEventListener('fekra:company-selected', startCompanyIntro, {once:true});
+      else startCompanyIntro();
     });
 
     function toggleLangMenu(event) {
@@ -2661,6 +2674,7 @@ function lmRefreshEmployeeLanguage(){
     function selectLanguage(lang) {
       currentLang = lang;
       lmRefreshEmployeeLanguage();
+      if(typeof r2ResetQR==='function')r2ResetQR();
       localStorage.setItem('lacto_lang', lang);
 
       document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
@@ -3646,6 +3660,7 @@ function updateContentTranslations() {
         document.getElementById('view-dashboard').classList.add('hidden'); if (headerCard) headerCard.classList.add('hidden'); if (contentCard) contentCard.classList.add('hidden');
         document.getElementById(pageId).classList.remove('hidden');
         if (pageId === 'view-permission-request' || pageId === 'view-mission-request') { setTimeout(centerTimeWheels, 50); }
+        if (pageId === 'view-id-card') { r2RestoreShare(); }
       }
     }
 
@@ -3865,7 +3880,7 @@ async function login() {
           const userPhotoUrl = user.photo || (code === 'amgad' || (user.name && user.name.includes('أمجد')) ? 'amgad.jpg' : 'https://i.pravatar.cc/150?img=12');
           document.getElementById('dash-avatar').src = userPhotoUrl; document.getElementById('userName').innerText = lmLocalizedUserField(user,'name');
           document.getElementById('userJob').innerText = lmLocalizedUserField(user,'job');
-          document.getElementById('cardPhone').textContent = user.phone || user.mobile || '—'; document.getElementById('cardEmail').textContent = user.email || user.workEmail || '—'; r2UpdateCard(user,userPhotoUrl);
+          document.getElementById('cardPhone').textContent = user.phone || user.mobile || '—'; document.getElementById('cardEmail').textContent = user.email || user.workEmail || '—'; r2UpdateCard(user,user.photo||(userPhotoUrl==='amgad.jpg'?'amgad.jpg':'logo.png'));
           
 
           // تعبئة بيانات البروفايل المتقدمة
@@ -4120,16 +4135,160 @@ function r2UpdateCard(user,photo){
   if(p)p.href=phone?'tel:'+phone.replace(/[^\d+]/g,''):'#';
   if(e)e.href=email?'mailto:'+email:'#';
 }
+// Business-card snapshot: one permanent, revocable QR per Firebase account.
+// A random secret is kept server-side so the same QR survives reinstallation.
+const R2_CARD_SHARE_URL='https://mostafamohamed21-debug.github.io/Lacto-HR-app/card-share.html';
+const R2_SHARE_MAX=750000; // FEKRA_CARD_CLEAN_20261228_V4
+let r2ShareBusy=false,r2ShareMemory=null,r2ShareReadSequence=0,r2RenderedQR=null;
+const r2Text=(ar,en)=>currentLang==='en'?en:ar;
+const r2Owner=()=>auth.currentUser&&/^[A-Za-z0-9_-]{1,128}$/.test(auth.currentUser.uid)&&/^\d+$/.test(String(currentEmpCode||''))?{uid:auth.currentUser.uid,code:String(currentEmpCode)}:null;
+const r2Same=o=>!!o&&auth.currentUser?.uid===o.uid&&String(currentEmpCode)===o.code;
+const r2CardVisible=()=>{const el=document.getElementById('view-id-card');return !!el&&!el.classList.contains('hidden');};
+const r2AutoEligible=o=>r2Same(o)&&r2CardVisible()&&String(currentUserData?.code||'')===o.code;
+const r2Ref=o=>db.ref('public_card_shares_v2/'+o.uid);
+function r2DecodeMeta(o,m){return m&&m.employeeCode===o.code&&/^[a-f0-9]{32}$/.test(m.shareId)?{uid:o.uid,code:o.code,id:m.shareId}:null;}
+function r2Saved(o){return o&&r2ShareMemory?.uid===o.uid&&r2ShareMemory?.code===o.code?r2ShareMemory:null;}
+function r2ViewerLink(o,id){const url=new URL(R2_CARD_SHARE_URL);if(url.protocol!=='https:')throw Error('HTTPS required');url.hash=o.uid+'.'+id;return url.href;}
+function r2DrawQR(o,id){
+ const q=document.getElementById('qrcode');if(!q)throw Error('QR missing');
+ if(!id){r2RenderedQR=null;q.replaceChildren();q.textContent='QR';return;}
+ if(r2RenderedQR?.q===q&&r2RenderedQR.uid===o.uid&&r2RenderedQR.code===o.code&&r2RenderedQR.id===id&&q.querySelector('#r2StableQrImage')===r2RenderedQR.image)return;
+ if(r2RenderedQR&&(r2RenderedQR.uid!==o.uid||r2RenderedQR.code!==o.code||r2RenderedQR.id!==id)){r2RenderedQR=null;q.replaceChildren();q.textContent='QR';}
+ if(typeof QRCode==='undefined')throw Error('QR library unavailable');
+ // QRCodeJS creates both a canvas and a hidden, sometimes undecodable image.
+ // Render into a detached node and expose only a single stable image.
+ const temp=document.createElement('div');
+ new QRCode(temp,{text:r2ViewerLink(o,id),width:256,height:256,colorDark:'#153f72',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L});
+ const source=temp.querySelector('canvas');
+ if(!source||!source.width||!source.height)throw Error('QR_RENDER_FAILED');
+ const bitmap=document.createElement('canvas'),quiet=32;
+ bitmap.width=source.width+quiet*2;bitmap.height=source.height+quiet*2;
+ const ctx=bitmap.getContext('2d');if(!ctx)throw Error('QR_RENDER_FAILED');
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,bitmap.width,bitmap.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(source,quiet,quiet);
+ const png=bitmap.toDataURL('image/png');if(!png.startsWith('data:image/png;base64,'))throw Error('QR_RENDER_FAILED');
+ const image=document.createElement('img');image.alt='QR';image.id='r2StableQrImage';image.src=png;image.width=86;image.height=86;
+ q.replaceChildren(image);
+ r2RenderedQR={q,uid:o.uid,code:o.code,id,image};
+}
+function r2Status(ar='',en=''){const el=document.getElementById('r2ShareStatus');if(el){el.textContent=r2Text(ar,en);el.hidden=!el.textContent;}}
 function r2ResetQR(){
- const q=document.getElementById('qrcode');if(q)q.replaceChildren();
- if(!currentEmpCode)return;
- const user=currentUserData||{};
- const esc=v=>String(v||'').replace(/\\/g,'\\\\').replace(/,/g,'\\,').replace(/;/g,'\\;').replace(/\r?\n/g,'\\n');
- const name=lmLocalizedUserField(user,'name'),job=lmLocalizedUserField(user,'job');
- const phone=String(user.phone||user.mobile||'').trim(),email=String(user.email||user.workEmail||'').trim();
- const contact=['BEGIN:VCARD','VERSION:3.0','FN:'+esc(name),'ORG:Lacto Misr','TITLE:'+esc(job),...(phone?['TEL;TYPE=CELL:'+esc(phone)]:[]),...(email?['EMAIL:'+esc(email)]:[]),'END:VCARD'].join('\r\n');
- if(q&&typeof QRCode!=='undefined'){try{new QRCode(q,{text:contact,width:70,height:70,colorDark:'#153f72',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L})}catch(err){console.warn('QR vCard too long or unavailable:',err);q.replaceChildren();try{new QRCode(q,{text:'Lacto Misr | '+String(currentEmpCode),width:70,height:70,colorDark:'#153f72',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.L})}catch(e){q.textContent='QR unavailable'}}}
- else if(q)q.textContent=currentLang==='en'?'QR unavailable':'الكود غير متاح';
+ if(r2ShareBusy)return;
+ const o=r2Owner(),v=r2Saved(o);
+ try{r2DrawQR(o,v?.id);r2Status();}catch(_){r2Status('تعذر إظهار QR','QR unavailable');}
+}
+async function r2RestoreShare(){
+ const o=r2Owner();
+ if(!o||!r2AutoEligible(o)||r2ShareBusy)return;
+ const sequence=++r2ShareReadSequence;
+ // Keep the last confirmed link for this owner while rechecking the server.
+ // Never show a cached link belonging to another account.
+ r2ResetQR();
+ try{
+   const snap=await r2Ref(o).child('meta').once('value');
+   if(!r2AutoEligible(o)||r2ShareBusy||sequence!==r2ShareReadSequence)return;
+   const raw=snap.val(),existing=r2DecodeMeta(o,raw);
+   if(raw&&!existing){
+     r2ShareMemory=null;r2ResetQR();r2Status('QR غير متاح','QR unavailable');return;
+   }
+   r2ShareMemory=existing;
+   if(existing){r2ResetQR();return;}
+   // The server confirmed no existing link, so generate one only on this visit.
+   r2ResetQR();
+   await r2CreateShare(o);
+ }catch(_){
+   if(r2AutoEligible(o)&&sequence===r2ShareReadSequence&&!r2Saved(o))r2Status('تعذر تجهيز QR. أعد فتح الكارت.','QR unavailable. Reopen the card.');
+   console.warn('FEKRA card link read failed');
+ }
+}
+// Wait for the displayed pixels, not decode() on a transient/hidden QR image.
+function r2WaitImage(img){
+ if(img.complete&&img.naturalWidth>0)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+   let timer,done=false;
+   const finish=error=>{if(done)return;done=true;clearTimeout(timer);img.removeEventListener('load',loaded);img.removeEventListener('error',failed);error?reject(error):resolve();};
+   const loaded=()=>img.naturalWidth>0?finish():finish(Error('IMAGE_EMPTY'));
+   const failed=()=>finish(Error('IMAGE_LOAD_FAILED'));
+   img.addEventListener('load',loaded);img.addEventListener('error',failed);
+   timer=setTimeout(()=>finish(Error('IMAGE_TIMEOUT')),12000);
+   if(img.complete){img.naturalWidth>0?loaded():failed();}
+ });
+}
+async function r2ImageData(img){
+ await r2WaitImage(img);
+ const url=img.currentSrc||img.src;
+ if(url.startsWith('data:image/'))return url;
+ // Reuse the decoded pixels when the origin permits it. Never allow a tainted canvas.
+ try{
+   const c=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+   c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   const ctx=c.getContext('2d');if(!ctx)throw Error('IMAGE_CANVAS_FAILED');ctx.drawImage(img,0,0,c.width,c.height);
+   const png=c.toDataURL('image/png');if(png.startsWith('data:image/png;base64,'))return png;
+ }catch(_){/* A CORS-enabled fetch is the only safe fallback for a remote image. */}
+ const response=await fetch(url,{credentials:'omit'});if(!response.ok)throw Error('IMAGE_FETCH_FAILED');
+ const blob=await response.blob();if(!blob.type.startsWith('image/'))throw Error('IMAGE_TYPE_INVALID');
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('IMAGE_READ_FAILED'));reader.readAsDataURL(blob)});
+}
+async function r2CaptureShare(){
+ const el=document.getElementById('r2-card-capture');if(!el||!el.getBoundingClientRect().width||typeof html2canvas!=='function')throw Error('CARD_NOT_VISIBLE');
+ if(document.fonts?.ready)await document.fonts.ready;
+ // The generated QR is exactly one PNG; no QRCodeJS hidden img enters this list.
+ const selectors=['.r2-logo','#r2EmployeePhoto','#r2StableQrImage','.r2-factory'];
+ const data=await Promise.all(selectors.map(async(selector,i)=>{
+   const img=el.querySelector(selector);if(!img)throw Error('CARD_IMAGE_MISSING_'+i);
+   try{return await r2ImageData(img);}catch(_){throw Error('CARD_IMAGE_FAILED_'+i);}
+ }));
+ const canvas=await html2canvas(el,{backgroundColor:'#0c172a',scale:2,useCORS:true,allowTaint:false,onclone:async doc=>{
+   const clone=doc.getElementById('r2-card-capture');
+   await Promise.all(selectors.map(async(selector,i)=>{
+     const img=clone?.querySelector(selector);if(!img)throw Error('CARD_CLONE_MISSING_'+i);
+     img.src=data[i];
+     try{await r2WaitImage(img);}catch(_){throw Error('CARD_CLONE_FAILED_'+i);}
+   }));
+ }});
+ if(!canvas.width||!canvas.height)throw Error('CARD_CAPTURE_FAILED');
+ // Adapt JPEG size without omitting either side.
+ for(const quality of [.92,.82,.7,.6,.48]){const out=canvas.toDataURL('image/jpeg',quality);if(/^data:image\/jpeg;base64,/.test(out)&&out.length<=R2_SHARE_MAX)return out;}
+ throw Error('CARD_IMAGE_TOO_LARGE');
+}
+async function r2CreateShare(o){
+ if(r2ShareBusy||!r2AutoEligible(o)||r2Saved(o))return;
+ r2ShareBusy=true;++r2ShareReadSequence;
+ let failed=false;
+ try{
+   const ref=r2Ref(o);
+   const viewer=await fetch(R2_CARD_SHARE_URL,{cache:'no-store',credentials:'omit'});
+   if(!viewer.ok||!(await viewer.text()).includes('FEKRA_CARD_VIEWER_V2'))throw Error('viewer');
+   if(!r2AutoEligible(o))throw Error('session');
+   const snap=await ref.once('value');if(!r2AutoEligible(o))throw Error('session');
+   const raw=snap.val()?.meta,existing=r2DecodeMeta(o,raw);
+   if(raw&&!existing)throw Error('changed');
+   if(existing){r2ShareMemory=existing;return;}
+   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+   r2DrawQR(o,id);
+   const image=await r2CaptureShare();if(!r2AutoEligible(o))throw Error('session');
+   // Create once; do not overwrite an existing link (including another device's).
+   const result=await ref.transaction(old=>{
+     if(!r2AutoEligible(o)||old!==null)return;
+     return {meta:{employeeCode:o.code,shareId:id},images:{[id]:image}};
+   },undefined,false);
+   if(!r2Same(o))return;
+   let confirmed=r2DecodeMeta(o,result.snapshot?.val()?.meta);
+   if(!confirmed&&!result.committed){
+     const latest=await ref.child('meta').once('value');
+     if(!r2Same(o))return;
+     confirmed=r2DecodeMeta(o,latest.val());
+   }
+   if(!confirmed)throw Error('changed');
+   r2ShareMemory=confirmed;
+ }catch(e){
+   failed=true;
+   const diagnostic=/^(?:QR_RENDER_FAILED|CARD_[A-Z_]+(?:_[0-3])?)$/.test(String(e?.message||''))?e.message:e?.message==='viewer'?'VIEWER':e?.message==='changed'?'LINK_CHANGED':/permission.denied/i.test(String(e?.code||''))?'RULES':e?.name==='EncodingError'?'IMAGE_DECODE':'CAPTURE_OR_NETWORK';
+   console.warn('FEKRA card sharing failed:',diagnostic);
+ }finally{
+   r2ShareBusy=false;
+   r2ResetQR();
+   if(failed&&r2Same(o)&&!r2Saved(o))r2Status('تعذر تجهيز QR. أعد فتح الكارت.','QR unavailable. Reopen the card.');
+ }
 }
 async function lmDownloadCard(){
  try{if(typeof html2canvas!=='function')throw Error('Image library unavailable');
@@ -4574,4 +4733,4 @@ let retryAt=0;
 function bind(){const user=firebase.auth().currentUser;const code=typeof currentEmpCode!=='undefined'?String(currentEmpCode||'').trim():'';const next=user&&code?user.uid+':'+code:'';if(next===key&&(ref||!next||Date.now()<retryAt))return;if(ref)ref.off();ref=null;key=next;rows={};render();if(!next)return;retryAt=0;const active=firebase.database().ref('security_visits/'+code);ref=active;active.on('value',snap=>{if(ref!==active)return;rows=snap.val()||{};render();},error=>{if(ref!==active)return;console.error('ESS visits read failed',error.code,error.message);active.off();ref=null;retryAt=Date.now()+15000;rows={};render();});}
 window.essBindSecurityVisits=bind;
 firebase.auth().onAuthStateChanged(bind);setInterval(bind,1000);
-})();</script><script src="./fekra-native-brand.js"></script></body></html>
+})();</script><script src="./fekra-pwa-brand.js?v=20261231"></script><script src="./fekra-pwa-ui.js?v=20261231"></script></body></html>
